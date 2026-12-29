@@ -6,8 +6,10 @@ const read=name=>fs.readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'
 const {events,phases,sources,thumbs,calendarFaces}=vm.runInNewContext(
   read('images.js')+'\n'+read('schedule.js')+'\n({events,phases,sources,thumbs,calendarFaces})');
 new vm.Script(read('calendar.js'));
+new vm.Script(read('guide.js'));
 const html=read('index.html');
 assert(html.includes('width=device-width,initial-scale=1'));
+assert(html.includes('./guide.js')&&html.indexOf('./guide.js')<html.indexOf('./calendar.js'));
 assert(!html.includes('layoutLink')&&!html.includes('agenda.js'));
 assert(read('calendar.js').includes('scroll.style.zoom'));
 const {giftCodes,codeSources,codeStatus}=vm.runInNewContext(

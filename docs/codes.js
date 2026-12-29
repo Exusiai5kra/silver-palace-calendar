@@ -90,5 +90,11 @@ function buildCodes(section){
     }
   }
   const refreshAll=()=>sections.forEach(refresh);
-  refreshAll();return refreshAll
+  function findCard(item){
+    const group=sections.find(s=>s.region===item.region);
+    const find=()=>Array.from(group.cards.children).find(card=>card.querySelector('code').textContent===item.code);
+    if(!find()){group.selected='';refresh(group)}
+    return find()
+  }
+  refreshAll();return {refreshAll,findCard}
 }

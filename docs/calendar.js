@@ -45,18 +45,28 @@ function calendar(){
   byRow.get(label).push({start,end,row:label,type,title,body,src,art,cut,finish,left,right})
  }
  const tabs=el('nav',undefined,'siteTabs'),gifts=el('section',undefined,'gifts');
- const refreshCodes=buildCodes(gifts);
+ const {refreshAll:refreshCodes,findCard}=buildCodes(gifts);
  const pages={calendar:'活动日历',reminders:'截止与其他提醒',codes:'兑换码'};
  const isNote=name=>['截止提醒','邮件赠礼','社区联动','修复记录'].includes(name);
  let section='',layout='timeline',savedScroll=null,nextChange=Infinity;
  const filters={calendar:new Set(),reminders:new Set()};
  const list=el('div',undefined,'mobileAgenda');
+ const entryNodes=new Map(),entries=[];
+ for(const [row,items] of byRow){
+   const page=isNote(row)?'reminders':'calendar';
+   for(const item of items)entries.push({page,item,name:item.title,info:row+' · '+md(item.start),
+     text:[row,item.type,item.title,item.body,item.start,item.end,md(item.start),item.end&&md(item.end)].join(' ').toLowerCase()})
+ }
+ entries.sort((a,b)=>a.page.localeCompare(b.page)||a.item.start.localeCompare(b.item.start));
+ for(const item of giftCodes)entries.push({page:'codes',item,name:item.code,info:item.region,
+   text:('兑换码 '+item.region+' '+item.code).toLowerCase()});
  const mode=selectBox('日历视图',[['timeline','时间轴'],['list','日程列表']],()=>{
    layout=mode.value;render()
  });
  mode.className='layoutToggle';
  for(const [id,title] of Object.entries(pages)){
-   const a=el('a',title);a.href='#'+id;a.dataset.page=id;tabs.append(a)
+   const a=el('a',title);a.href='#'+id;a.dataset.page=id;
+   a.append(el('small',entries.filter(row=>row.page===id).length));tabs.append(a)
  }
  tabs.setAttribute('aria-label','资料分区');
  function showSection(){
@@ -70,13 +80,16 @@ function calendar(){
      if(a.dataset.page===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
    }
    wrap.hidden=section==='codes';gifts.hidden=!wrap.hidden;
-   tools.hidden=wrap.hidden;
+   toggleFilters.hidden=wrap.hidden;
    if(wrap.hidden)menu.textContent='☰ 菜单';
-   if(wrap.hidden)gifts.prepend(menu);else modes.prepend(menu);
    if(drawer.open)drawer.close();
    if(wrap.hidden&&isFull())toggleFull();
    document.title='白银之城 · '+pages[section];
-   if(wrap.hidden){refreshCodes();hideGuide();return}
+   if(wrap.hidden){
+     refreshCodes();hideGuide();
+     guideNav.update(section,gifts,giftCodes.length,[...gifts.querySelectorAll('.regionHeading h2')]);
+     return
+   }
    today=dateNow();
    scheduleState.types=filters[section];
    tools.replaceChildren();
@@ -160,7 +173,12 @@ function calendar(){
    if(drawer.open&&e.target.closest('a'))drawer.close()
  });
  sidebar.querySelector('header').prepend(closeSide);
- sidebar.append(tabs,tools);
+ const resources=sidebar.querySelector('.links');
+ const toggleFilters=el('details',undefined,'filterGroup');
+ toggleFilters.open=true;toggleFilters.append(el('summary','筛选与视图'),tools);
+ sidebar.append(el('div','资料目录','railLabel'),tabs,toggleFilters,resources);
+ resources.prepend(el('div','设置与来源','railLabel'));
+ resources.append(link('官方日历 ↗',sources[43].source),el('small','资料更新 '+updated+' · UTC+8','railStamp'));
  const help=el('p','资料更新 '+updated+' · UTC+8 · 持续天数按官方日期跨度计算，不足整日的时刻以公告为准。','low intro');
  function chips(name,options,set,key){
    const line=el('div',undefined,'chipline');line.setAttribute('role','group');line.setAttribute('aria-label',name+'多选');
@@ -175,7 +193,7 @@ function calendar(){
    }
    tools.append(line)
  }
- toolbar.append(summary,button('重置筛选',()=>{scheduleState.types.clear();scheduleState.months.clear();render()}),link('官方日历原帖 ↗',sources[43].source));
+ toolbar.append(summary,button('重置筛选',()=>{scheduleState.types.clear();scheduleState.months.clear();render()}));
  wrap.append(board,help);dash.append(wrap,gifts,drawer);
 
  const nav=el('div',undefined,'timeNav'),scroll=el('div',undefined,'timeScroll'),track=el('div',undefined,'timeTrack');
@@ -323,9 +341,37 @@ function calendar(){
    }finally{busy=false;refreshFull()}
  }
  function escapeOverlay(e){
-   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open&&!drawer.open)toggleFull()
+   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!document.querySelector('dialog[open]'))toggleFull()
  }
  const listeners=new AbortController(),opts={signal:listeners.signal};
+ function alignRow(heading){
+   const lane=heading.closest('.lane');
+   if(!lane)return;
+   const from=scroll.scrollLeft/px,to=from+visible()/px;
+   const spans=Array.from(lane.querySelectorAll('[data-start]'),band=>{
+     const start=pos(band.dataset.start);
+     return {start,end:start+Math.max(1,Number(band.dataset.days))}
+   });
+   if(!spans.length||spans.some(s=>s.start<to&&s.end>from))return;
+   const nearest=spans.sort((a,b)=>Math.abs(a.start-from)-Math.abs(b.start-from))[0];
+   moveTo(nearest.start+visible()/px*.35)
+ }
+ const guideNav=createGuide({pages,entries,menu,alignRow,signal:listeners.signal,visit:({page,item})=>{
+   if(page!==section){
+     history.pushState(null,'','#'+page);
+     showSection()
+   }
+   if(page==='codes'){guideNav.locate(findCard(item));return}
+   if(!entryNodes.has(item)){
+     const types=scheduleState.types;
+     if(types.size&&!types.has(item.type))types.add(item.type);
+     if(!matchesFilters(item).length)scheduleState.months.add(item.start.slice(0,7));
+     render()
+   }
+   const card=entryNodes.get(item);
+   if(card&&track.contains(card))moveTo(item.left+0.5);
+   guideNav.locate(card)
+ }});
  const guide=el('div',undefined,'cursorRule'),tip=el('div',undefined,'cursorTip');
  const column=el('div',undefined,'cursorColumn');
  for(const el of [guide,tip,column]){el.setAttribute('aria-hidden','true');el.hidden=true}
@@ -641,6 +687,7 @@ function calendar(){
  }
  function makeCard(r){
    const box=el('section',undefined,'slot'),head=el('div',undefined,'slotHead');
+   entryNodes.set(r,box);
    box.dataset.type=r.type;box.dataset.day=r.start;box.dataset.end=r.end;
    const permanent=r.art==='all';
    const stamp=when(r);
@@ -693,7 +740,7 @@ function calendar(){
      b.setAttribute('aria-pressed',String(v?set.has(v):!set.size))
    }
    const selected=months.filter(m=>!chosen.size||chosen.has(m));
-   clocks.clear();pictures.clear();track.replaceChildren();reminders.replaceChildren();drawAxis();
+   entryNodes.clear();clocks.clear();pictures.clear();track.replaceChildren();reminders.replaceChildren();drawAxis();
    let count=0,lanes=0,firstHit=days;
    for(const [name,items] of byRow){
      const note=isNote(name);
@@ -739,6 +786,8 @@ function calendar(){
    summary.textContent=count+' 项 · 支持多选'+(lanes?(fitGrid.matches?'，滑动浏览，轻点高亮':'，拖动或 Shift + 滚轮浏览'):'');
    const filterCount=chosen.size+scheduleState.types.size;
    menu.textContent='☰ 菜单'+(filterCount?' · '+filterCount:'');
+   const headings=asList?list.querySelectorAll('h2'):board.querySelectorAll('.lane>.laneName,.noteLane>.laneName');
+   guideNav.update(section,wrap,count,[...headings]);
    const focus=selected.includes(today.slice(0,7))&&today>=first&&today<=last?pos(today)+0.5:firstHit;
    if(lanes){
      const target=center??(focus===firstHit?focus+visible()/px*0.34:focus);
