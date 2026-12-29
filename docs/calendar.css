@@ -1,0 +1,115 @@
+:root{color-scheme:dark;--bg:#10141d;--panel:#191f2c;--line:#333e51;--fg:#eff1f6;--low:#abb8cc;--gold:#e8c990}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Microsoft YaHei UI",system-ui,sans-serif}body:has(dialog[open]){overflow:hidden}
+.wrap{max-width:1900px;padding:0 4vw 45px;margin:auto}header,.line,footer,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;padding:28px 0 20px}small,.low,summary{color:var(--low);font-size:13px}h1{font:normal 36px/1.2 Georgia,serif;margin:4px 0}b,em{font-style:normal;color:var(--gold)}header b{letter-spacing:.16em;font-size:12px}
+a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}input,select,button,.btn{font:inherit;color:inherit;background:#20283a;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0;max-width:100%}button,.btn,select,summary,label{cursor:pointer}button:hover,.btn:hover,select:hover{border-color:var(--gold);text-decoration:none}button:disabled{opacity:.36;cursor:default}input[type=checkbox]{accent-color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+#dashboard{padding:0 3.5vw 40px}
+#dashboard h3{margin:5px 0 8px;line-height:1.45;font-size:18px;overflow-wrap:anywhere}
+#dashboard .low{font-size:14px;line-height:1.8}
+#dashboard h1{font:600 clamp(22px,3vw,32px)/1.5 system-ui}
+h1 span{font-size:.7em;color:var(--low)}
+header{border-bottom:1px solid var(--line);padding:22px 0 14px}
+.links{display:flex;flex-wrap:wrap;gap:18px;font-size:14px}
+.schedule{--rim:#38435e;--warm:#efcc8e;--soft:#b7c5dc;--lane:108px}
+.scheduleTools{display:grid;gap:8px;margin:15px 0;background:#171e2c;border:1px solid var(--rim);border-radius:12px;padding:13px 16px}
+.chipline{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.chipline strong{font-size:14px;color:var(--soft);margin-right:6px}
+.pick,.scheduleTools .line button{font-size:14px;padding:5px 13px;border-radius:20px}
+.pick[aria-pressed=true]{background:#d4e0ff;color:#162139;border-color:#d4e0ff;font-weight:600}
+.pick[aria-pressed=true]:not([data-value=""])::before{content:"✓ ";font-size:12px}
+.scheduleTools .line{padding-top:9px;border-top:1px solid var(--line)}.scheduleTools .low{margin-right:auto}
+.scheduleBoard{background:#151c2b;border:1px solid var(--rim);border-radius:12px;isolation:isolate;min-width:0}
+.schedule,.scheduleTools,.timeNav{min-width:0;max-width:100%}
+.nowDate{color:#8be0cf;font-size:14px}
+.timeBar{display:flex;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:8;background:#171f30;border-radius:10px 10px 0 0}
+.timeModes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 10px;margin-left:auto}
+.timeModes button{font-size:13px;padding:6px 12px;white-space:nowrap}
+.timeModes [aria-pressed=true]{background:#d4e0ff;color:#162139}
+.timeModes .exportCalendar{color:#f5dcaf;border-color:#8d7558}
+dialog.calendarExport{width:min(980px,96vw);height:auto;max-width:96vw;max-height:94dvh;background:#161f30;color:#ebeff7;border:1px solid #526784;border-radius:15px;padding:18px;overflow:auto;box-shadow:0 15px 55px #0009}
+dialog.calendarExport[open]{display:flex;flex-direction:column;gap:11px}
+.calendarExport .line:first-child{justify-content:space-between}
+.calendarExport .line{flex-shrink:0}
+.calendarExport label{display:flex;align-items:center;gap:8px;font-size:14px}
+.calendarExport .accent{margin-left:auto}
+.calendarExport .exportInfo{margin:0;color:var(--gold);font-size:14px}
+.exportPreview{min-height:100px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:9px;background:#111929}
+.exportPreview canvas{display:block;width:100%;height:auto}
+@media(max-width:650px){dialog.calendarExport{padding:10px}.calendarExport .line{gap:5px}.calendarExport button,.calendarExport input{padding:5px 7px;font-size:13px}.calendarExport .accent{margin-left:0}.calendarExport label{font-size:13px}.timeModes{justify-content:center}}
+.schedule.allRows .timeScroll{max-height:none;overflow-y:hidden}
+.schedule.allRows .timeHeader{position:relative}
+.schedule:is(:fullscreen,.pageFull){width:100%;height:100%;max-width:none;margin:0;padding:10px 16px;overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--fg)}
+.schedule.pageFull{position:fixed;inset:0;z-index:1000}
+body.calendarOverlay{overflow:hidden}
+.schedule:is(:fullscreen,.pageFull) .scheduleTools{margin:0 0 8px}
+.schedule:is(:fullscreen,.pageFull):not(.allRows) .timeScroll{max-height:calc(100dvh - 100px)}
+@media(max-width:830px){.timeBar{flex-direction:column;align-items:stretch}.timeModes{margin:0;padding:4px 6px 8px;justify-content:flex-end}.timeModes button{padding:5px 8px}.schedule:is(:fullscreen,.pageFull){padding:4px}.timeBar .timeNav{flex:auto}.schedule:is(:fullscreen,.pageFull):not(.allRows) .timeScroll{max-height:calc(100dvh - 170px)}}
+.timeNav{flex:1 1 540px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:10px 12px}
+.timeNav button,.timeNav select{font-size:13px;padding:6px 10px}
+.timeNav input[type=range]{flex:1 1 130px;accent-color:#efcc8e;height:24px;cursor:ew-resize;padding:0}
+.timeNav small{font-variant-numeric:tabular-nums;white-space:nowrap}
+.timeScroll{position:relative;overflow:auto;max-height:76vh;max-height:76dvh;overscroll-behavior-x:contain;scrollbar-color:#8198bd #111724;container-type:inline-size;isolation:isolate;border-block:1px solid var(--rim)}
+.timeScroll:focus-visible{outline-offset:-2px}
+.timeTrack{width:calc(var(--duration) + var(--lane));position:relative}
+.timeHeader,.lane{display:grid;grid-template-columns:var(--lane) var(--duration)}
+.timeHeader{position:sticky;top:0;background:#1f2a3d;box-shadow:0 3px 7px #090f1c88;z-index:6}
+.lane{border-top:1px solid #3a485f;background:#151d2e}
+.lane:nth-child(even){background:#182134}
+.laneName{display:flex;align-items:center;justify-content:center;grid-column:1;text-align:center;background:#212c40;color:#d5def2;letter-spacing:.04em;font-size:15px;font-weight:600}
+.timeTrack .laneName{position:sticky;left:0;z-index:4;border-right:1px solid #44536e;box-shadow:4px 0 8px #0c132555}
+.axis,.timeCells{position:relative;min-width:0}
+.period,.timeBand,.pinEvent{--tint:#a1bdf5;--surface:#263651}
+[data-phase="0"]{--tint:#ffcf90;--surface:#4b342e}
+[data-phase="1"]{--tint:#ffafbc;--surface:#49263b}
+[data-phase="2"]{--tint:#97dafa;--surface:#1c3c59}
+.period{position:absolute;top:0;height:34px;line-height:31px;border-top:3px solid var(--tint);color:var(--tint);background:linear-gradient(100deg,var(--surface),#27344b);white-space:nowrap}
+.period span{position:sticky;left:calc(var(--lane) + 4px);padding:0 6px;font-size:13px;font-weight:600}
+.dateTicks{margin-top:34px;display:flex}
+.tick{flex:0 0 var(--day);display:grid;text-align:center;border-left:1px solid #3d4e65;padding:3px 0;font-size:13px;color:#d2dbec;line-height:18px;font-variant-numeric:tabular-nums}
+.tick small{font-size:10px}.tick.weekend{background:#31405c;color:#f6d598}.tick.muted{opacity:.45}
+.tick.today{background:#86dccc;color:#112735;font-weight:700}.tick.today small{color:inherit}
+.timeCells{display:grid;grid-template-columns:100%;gap:6px 0;padding:6px 0;background-image:linear-gradient(90deg,#687fa42e 1px,transparent 1px);background-size:var(--day) 100%}
+.nowLayer{pointer-events:none;position:absolute;inset:76px 0 0 var(--lane);z-index:3}
+.nowLine{position:absolute;inset-block:0;width:2px;background:#76f9d582;box-shadow:0 0 4px #51ffce44}
+.timeBand,.pinEvent{position:relative;min-width:0;display:block;border-radius:6px;background:linear-gradient(110deg,var(--surface),#212f48);box-shadow:inset 0 0 0 1px #151d2e}
+.timeBand::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--tint);border-radius:6px 6px 0 0}
+.timeBand.permanent::before{height:1px;background:repeating-linear-gradient(90deg,#a1bdf5 0 7px,transparent 7px 12px)}
+.pinEvent{border:1px dashed #526384;background:#212d41}
+.pinEvent::before{content:"";position:absolute;width:10px;height:10px;left:var(--pin);top:0;transform:translate(-50%,-20%) rotate(45deg);background:var(--tint);box-shadow:0 0 0 2px #152034;border-radius:2px;z-index:1}
+.timeTrack .timeCells .slot{background:none;border:0;box-shadow:none;padding:10px 12px}
+.timeBand .slot{position:sticky;left:var(--lane);width:min(100%,640px);max-width:calc(100cqw - var(--lane) - 4px)}
+.timeTrack .slotHead{gap:5px 9px}
+.timeTrack .slotHead time{letter-spacing:0}
+.slotHead small.remaining{display:inline-block;font-size:12px;line-height:1.6;background:#111928ab;color:#cfdbf5;border-radius:5px;padding:1px 7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slotHead .remaining[data-state=live]{background:#143a39;color:#a1f2d9}
+.slotHead .remaining[data-state=soon]{background:#662935;color:#ffddbe}
+.slotHead .remaining[data-state=future]{color:#aedaff}
+.slotHead .remaining[data-state=past]{color:#b3bdcc}
+.noteLane .slotHead small.remaining{order:3}
+.slot{border-radius:8px;border:1px solid #3a4a65;background:#202b40;padding:10px 13px;min-width:0;overflow-wrap:anywhere;position:relative}
+.slot[data-type="卡池"],.slot[data-type="版本"]{background:linear-gradient(115deg,var(--surface),#232d42);border-left:3px solid var(--tint)}
+.slot[data-type="截止"]{background:#392535;border-color:#70404c;--tint:#ffadb1}
+.slot[data-type="玩法"]{background:#1b3340;--tint:#93daca}
+.slotHead{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.slotHead time{color:var(--tint);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.slotHead a{font-size:12px;color:#bfcbe1;margin-left:auto}
+.slotBody{display:flex;align-items:center;gap:11px}
+#dashboard .slot h3{font-size:16px;margin:0 0 4px;color:#fffcf5;line-height:1.4}
+#dashboard .slot p{font-size:14px;line-height:1.6;color:#d1dbed;margin:0}
+.slot img{flex-shrink:0;object-fit:cover;box-shadow:0 2px 10px #0b122955}
+.slot .portrait{width:68px;height:68px;border-radius:50%;border:2px solid var(--tint)}
+.slot .motive{width:88px;height:62px;border-radius:6px}
+.reminders>h3{padding:16px 16px 4px;color:var(--gold)}
+.noteLane{display:grid;grid-template-columns:var(--lane) minmax(0,1fr);gap:6px;padding:7px;border-top:1px solid var(--rim)}
+.noteLane .slot{display:grid;grid-template-columns:clamp(120px,13vw,185px) 1fr;gap:10px;padding:8px 13px}
+.noteLane .slotHead{margin:0}.noteLane .slotBody{display:block}
+.noteLane .slot .slotBody h3,.noteLane .slot .slotBody p{display:inline}
+.noteLane .slot .slotBody h3{margin-right:12px!important}
+.noteLane .laneName{grid-row:1 / span var(--rows)}
+.noteLane .slot{grid-column:2}
+@media(max-width:800px){.noteLane,.noteLane .slot{display:flex;flex-direction:column}.noteLane .slot{gap:4px}}
+.noneHere{padding:25px;text-align:center;color:var(--soft)}
+@media(max-width:1180px){.schedule{--lane:84px}.slotBody{display:flow-root}.slot img{float:left;margin:1px 9px 5px 0}.slot .portrait{width:54px;height:54px}.slot .motive{width:72px;height:49px}.slot{padding:8px}.laneName{letter-spacing:0;font-size:14px}}
+@media(max-width:800px){.schedule{--lane:62px}.laneName{padding:5px;line-height:1.7}.scheduleTools{padding:10px}.pick{padding:5px 10px}.scheduleTools .low{width:100%}.timeNav{padding:6px}.timeNav input[type=range]{order:5;min-width:70%}.timeNav select{font-size:12px}.timeTrack .slot{padding:9px}.slotHead time{font-size:13px}.timeNav button{padding:6px 8px}.timeTrack .laneName{padding:0 12px;overflow-wrap:anywhere}.timeTrack .slotHead{gap:4px}.timeTrack .slotHead small.remaining{white-space:normal}.timeScroll{max-height:70dvh}.tick small{line-height:18px}}
+
+@media(max-width:650px){#dashboard{padding:0 10px 30px}.timeModes{justify-content:center}.timeModes button{padding:5px 7px}.timeNav{flex-basis:auto}.links{font-size:13px}}
