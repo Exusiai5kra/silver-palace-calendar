@@ -1,17 +1,5 @@
 'use strict';
 const dash=document.getElementById('dashboard');
-const layoutLink=document.getElementById('layoutLink');
-function updateLayoutLink(){
- const url=new URL(location.href);
- const compact=url.searchParams.get('view')==='mobile';
- if(compact)url.searchParams.delete('view');else url.searchParams.set('view','mobile');
- layoutLink.href=url.href;
- layoutLink.textContent=compact?'切回桌面版':'切换手机版';
- layoutLink.hidden=!compact&&screen.width>1024&&!matchMedia('(pointer: coarse)').matches
-}
-updateLayoutLink();
-window.addEventListener('hashchange',updateLayoutLink);
-window.addEventListener('resize',updateLayoutLink);
 function el(tag,text,cls){
  const n=document.createElement(tag);
  if(text!=null)n.textContent=text;
@@ -69,13 +57,12 @@ function calendar(){
    layout=mode.value;render()
  });
  mode.className='layoutToggle';
- const agenda=createAgenda({first,last,dateAt,pos,makeCard});
  const fold=button('筛选',()=>{
    tools.classList.toggle('open');fold.setAttribute('aria-expanded',String(tools.classList.contains('open')))
  },'foldFilters');
  fold.setAttribute('aria-expanded','false');
  const totals=el('small');
- quick.append(totals,agenda.allWeeks,fold,mode);
+ quick.append(totals,fold,mode);
  for(const [id,title] of Object.entries(pages)){
    const a=el('a',title);a.href='#'+id;a.dataset.page=id;tabs.append(a)
  }
@@ -84,7 +71,6 @@ function calendar(){
    const id=location.hash.slice(1);
    const next=Object.hasOwn(pages,id)?id:'calendar';
    if(section===next)return;
-   if(agenda.sheet.open)agenda.sheet.close();
    finishDrag();hideGuide();
    if(section==='calendar'&&!scroll.hidden)savedScroll=[scroll.scrollLeft,scroll.scrollTop];
    section=next;
@@ -191,11 +177,40 @@ function calendar(){
  const bar=el('div',undefined,'timeBar'),modes=el('div',undefined,'timeModes');
  const expand=button('展开全部行',()=>setExpanded(!scheduleState.expanded),'expandRows');
  const full=button('全屏',toggleFull,'fullCalendar');
- modes.append(expand,full);bar.append(agenda.controls,nav,modes);
- board.append(bar,scroll,agenda.root,list,reminders,empty);
+ modes.append(expand,full);bar.append(nav,modes);
+ board.append(bar,scroll,list,reminders,empty);
  toolbar.prepend(nowLabel);
 
- // The horizontal scroller stays mounted across both layout switches.
+ // A normal device viewport keeps the controls readable. Fit only the time grid.
+ const fitGrid=matchMedia('(max-width:760px), (max-width:1180px) and (pointer:coarse)');
+ const gridScale=selectBox('时间轴缩放',[['1','适应屏宽'],['1.25','125%'],['1.5','150%'],['2','200%'],['3','300%']],()=>{
+   const center=(scroll.scrollLeft+visible()/2)/px;
+   hideGuide();fitTimeline();moveTo(center);pinDates()
+ });
+ gridScale.className='gridScale';nav.append(gridScale);
+ const fullLabels=Array.from(scale.options,o=>o.text);
+ function fitTimeline(){
+   const mobile=fitGrid.matches;
+   dash.classList.toggle('fitTimeline',mobile);
+   if(gridScale.hidden===mobile||!scale.dataset.ready){
+     [...scale.options].forEach((option,i)=>{
+       option.text=mobile?fullLabels[i].split(' · ')[0]+'间距':fullLabels[i]
+     });
+     scale.dataset.ready='true'
+   }
+   gridScale.hidden=!mobile;
+   if(!mobile){
+     scroll.style.removeProperty('zoom');
+     scroll.style.removeProperty('--grid-height');
+     return
+   }
+   if(!board.clientWidth)return;
+   const ratio=board.clientWidth/1200*Number(gridScale.value);
+   scroll.style.zoom=String(ratio);
+   scroll.style.setProperty('--grid-height',(100/ratio)+'dvh')
+ }
+ fitGrid.addEventListener('change',()=>{hideGuide();fitTimeline();sync();pinDates()});
+ fitTimeline();
  const zoomSelect=document.getElementById('pageZoom');
  const pageRatio=()=>scroll.offsetWidth?scroll.getBoundingClientRect().width/scroll.offsetWidth:1;
  function applyZoom(){
@@ -234,7 +249,7 @@ function calendar(){
    if(!scroll.hidden){
      if(on&&delta){
        scroll.scrollTop=0;
-       if(isFull())wrap.scrollBy(0,delta);else window.scrollBy(0,delta*ratio)
+       if(isFull())wrap.scrollBy(0,fitGrid.matches?delta*ratio:delta);else window.scrollBy(0,delta*ratio)
      }else if(!on&&offset>1){
        bar.parentElement.scrollIntoView({block:'start'});
        scroll.scrollTop=offset
@@ -250,7 +265,7 @@ function calendar(){
    full.title=active?'Esc 退出全屏':'仅显示活动日历';
    document.body.classList.toggle('calendarOverlay',wrap.classList.contains('pageFull'));
    if(!active)wrap.scrollTop=0;
-   sync();pinDates();agenda.queueSync()
+   fitTimeline();sync();pinDates()
  }
  async function toggleFull(){
    if(busy)return;
@@ -265,7 +280,7 @@ function calendar(){
    }finally{busy=false;refreshFull()}
  }
  function escapeOverlay(e){
-   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open&&!agenda.sheet.open)toggleFull()
+   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open)toggleFull()
  }
  const listeners=new AbortController(),opts={signal:listeners.signal};
  const guide=el('div',undefined,'cursorRule'),tip=el('div',undefined,'cursorTip');
@@ -318,8 +333,16 @@ function calendar(){
    guide.hidden=tip.hidden=column.hidden=false;
    column.style.left=((axis.left-origin)/zoom+n*px)+'px';
    guide.style.left=(x-origin)/zoom+'px';
-   const date=dateAt(n),label=date+'  周'+'日一二三四五六'[new Date(date).getUTCDay()];
+   const date=dateAt(n),label=(fitGrid.matches?md(date):date)+'  周'+'日一二三四五六'[new Date(date).getUTCDay()];
    if(tip.textContent!==label)tip.textContent=label;
+   if(fitGrid.matches){
+     const labelBox=windowLabel.getBoundingClientRect();
+     tip.style.left=labelBox.left+'px';
+     tip.style.top=labelBox.top+'px';
+     tip.style.width=labelBox.width+'px';
+     return
+   }
+   tip.style.width='';
    const rect=tip.getBoundingClientRect(),tipZoom=rect.width/tip.offsetWidth;
    const period=track.querySelector('.period').getBoundingClientRect();
    tip.style.left=Math.max(left,Math.min(x-rect.width/2,bounds.right-rect.width-6))/tipZoom+'px';
@@ -401,7 +424,6 @@ function calendar(){
    input.setAttribute('aria-label',label);input.oninput=drawExport;name.append(input);fields.append(name)
  }
  const viewDates=()=>{
-   if(!agenda.root.hidden)return agenda.range();
    if(scroll.hidden)return [first,last];
    const from=Math.max(0,Math.floor(scroll.scrollLeft/px));
    const to=Math.min(days-1,Math.ceil((scroll.scrollLeft+visible())/px)-1);
@@ -420,7 +442,7 @@ function calendar(){
  exportDialog.append(exportTop,ranges,fields,formHelp,description,previewBox);
  wrap.append(exportDialog);
  const exportButton=button('导出长图',()=>{
-   week.disabled=today<first||today>last;rangeView.disabled=scroll.hidden&&agenda.root.hidden;
+   week.disabled=today<first||today>last;rangeView.disabled=scroll.hidden;
    hideGuide();exportDialog.showModal();setRange(first,last);
  },'exportCalendar');
  modes.prepend(exportButton);
@@ -614,13 +636,8 @@ function calendar(){
    const {months:chosen}=scheduleState;
    finishDrag();hideGuide();
    const asList=layout==='list'&&section==='calendar',listRows=[];
-   const asAgenda=section==='calendar'&&layout==='timeline'&&narrow.matches;
-   if(agenda.sheet.open)agenda.sheet.close();
-   agenda.controls.hidden=!asAgenda;
-   if(!asAgenda)agenda.allWeeks.hidden=true;
    mode.value=layout;
-   agenda.root.hidden=!asAgenda;
-   board.classList.toggle('hasAgenda',asAgenda);
+   fitTimeline();
    list.replaceChildren();list.hidden=!asList;
    reminders.hidden=section!=='reminders';
    for(const b of tools.querySelectorAll('.pick')){
@@ -638,12 +655,12 @@ function calendar(){
        const matches=matchesFilters(r);
        if(!matches.length)continue;
        count++;
-       if(asList||asAgenda){listRows.push(r);continue}
+       if(asList){listRows.push(r);continue}
        const card=makeCard(r);
        if(note){line.append(card);continue}
        firstHit=Math.min(firstHit,Math.max(r.left,pos(matches[0]+'-01')));
        const point=r.left===r.right,anchor=(r.left+(point?0.5:0))*px;
-       const width=point?Math.min(320,Math.max(240,Math.min(11*px,board.clientWidth-78))):(r.right-r.left)*px;
+       const width=point?Math.min(320,Math.max(240,Math.min(11*px,(fitGrid.matches?1200:board.clientWidth)-78))):(r.right-r.left)*px;
        const left=Math.min(anchor,days*px-width);
        let row=tracks.findIndex(t=>t.every(([a,b])=>left>=b||left+width<=a));
        if(row===-1){row=tracks.length;tracks.push([])}
@@ -665,13 +682,12 @@ function calendar(){
    }
    track.append(column,guide);
    nextChange=Infinity;
-   if(asAgenda)agenda.draw({rows:listRows,today,selected});
    if(asList){
      const now=Date.now();
      for(const r of listRows)if(r.finish>now)nextChange=Math.min(nextChange,r.finish);
      buildList(listRows)
    }
-   nav.hidden=scroll.hidden=expand.hidden=!lanes;empty.hidden=asAgenda||!!count;
+   nav.hidden=scroll.hidden=expand.hidden=!lanes;empty.hidden=!!count;
    summary.textContent=count+' 项 · 支持多选'+(lanes?'，按住拖动时间轴或使用 Shift + 滚轮':'');
    totals.textContent='今天 '+md(today)+' · '+count+' 项';
    fold.textContent='筛选'+(chosen.size+scheduleState.types.size?' ('+(chosen.size+scheduleState.types.size)+')':'');
@@ -690,9 +706,9 @@ function calendar(){
  showSection();
  setExpanded(scheduleState.expanded);refreshFull();
  const ro=new ResizeObserver(()=>{sync();pinDates()});ro.observe(scroll);ro.observe(bar);
- const streamObserver=new ResizeObserver(agenda.queueSync);streamObserver.observe(agenda.root);
+ const fitObserver=new ResizeObserver(()=>{fitTimeline();requestGuide()});fitObserver.observe(board);
  const id=setInterval(()=>tick(),1000);
- calendarTimer=()=>{clearInterval(id);ro.disconnect();streamObserver.disconnect();listeners.abort();document.body.classList.remove('calendarOverlay')}
+ calendarTimer=()=>{clearInterval(id);ro.disconnect();fitObserver.disconnect();listeners.abort();document.body.classList.remove('calendarOverlay')}
 }
 
 calendar();

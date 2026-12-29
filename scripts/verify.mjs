@@ -6,16 +6,10 @@ const read=name=>fs.readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'
 const {events,phases,sources,thumbs,calendarFaces}=vm.runInNewContext(
   read('images.js')+'\n'+read('schedule.js')+'\n({events,phases,sources,thumbs,calendarFaces})');
 new vm.Script(read('calendar.js'));
-const {weekNumber,packWeek}=vm.runInNewContext(read('agenda.js')+'\n({weekNumber,packWeek})');
-const a={title:'复刻',type:'活动'},b={title:'复刻',type:'活动'},c={type:'卡池'};
-const packed=packWeek([[a],[a],[a,b],[b],[c],[c],[c]]);
-assert.equal(packed.runs.length,3);
-assert.deepEqual(Array.from(packed.runs,r=>[r.from,r.to]),[[0,2],[2,3],[4,6]]);
-assert.notEqual(packed.runs[0].lane,packed.runs[1].lane);
-assert.equal(packWeek([[c],[c],[],[],[],[],[]],packed.next).runs[0].lane,packed.next.get(c));
-for(const [monday,week] of [['2026-12-28',53],['2027-01-04',1],['2027-02-01',5]]){
-  assert.equal(weekNumber(monday),week);
-}
+const html=read('index.html');
+assert(html.includes('width=device-width,initial-scale=1'));
+assert(!html.includes('layoutLink')&&!html.includes('agenda.js'));
+assert(read('calendar.js').includes('scroll.style.zoom'));
 const {giftCodes,codeSources,codeStatus}=vm.runInNewContext(
   read('codes.js')+'\n({giftCodes,codeSources,codeStatus})');
 assert.equal(new Set(giftCodes.map(g=>g.region+':'+g.code)).size,giftCodes.length);

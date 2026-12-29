@@ -10,9 +10,6 @@ a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}input
 h1 span{font-size:.7em;color:var(--low)}
 header{border-bottom:1px solid var(--line);padding:22px 0 14px}
 .links{display:flex;flex-wrap:wrap;gap:18px;font-size:14px}
-#layoutLink{border:1px solid #536582;border-radius:8px;background:#202d41;color:#d5e8ff;font-weight:600;padding:8px 13px}
-@media(pointer:coarse) and (min-width:761px){#layoutLink{padding:12px 20px;font-size:20px}}
-@media(max-width:760px){#layoutLink{padding:6px 8px}}
 .schedule{--rim:#38435e;--warm:#efcc8e;--soft:#b7c5dc;--lane:108px}
 .scheduleTools{display:grid;gap:8px;margin:15px 0;background:#171e2c;border:1px solid var(--rim);border-radius:12px;padding:13px 16px}
 .chipline{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
@@ -268,73 +265,49 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
  #dashboard :is(.mobileAgenda,.noteLane) .slot h3{font-size:20px}
 }
 @media(max-width:365px){.siteTabs a,.timeModes button{font-size:14px}}
-/* Phone timeline: align the week-number rail with seven equal date columns. */
-@media(max-width:760px){
- .quickCalendar select{min-height:46px;font-size:16px;padding:6px 9px}
- #dashboard:has(.hasAgenda) header{padding:9px 0;gap:4px}
- #dashboard:has(.hasAgenda) header b{display:none}
- #dashboard:has(.hasAgenda) h1{font-size:20px}
- #dashboard:has(.hasAgenda) .siteTabs{margin:5px 0}
- .scheduleBoard.hasAgenda{--rail:8%;--weekH:clamp(149px,calc((var(--view-height) - 295px)/6),176px);background:#0c0e13;border:0;margin-inline:-12px;border-radius:0}
- .quickCalendar:has(.expandWeeks:not([hidden])) small{display:none}
- .quickCalendar .expandWeeks{margin-right:auto;color:#bcdcff}
- .scheduleBoard.hasAgenda{--bar-h:54px}
- .hasAgenda .timeBar{position:sticky;top:0;height:var(--bar-h);display:flex;flex-direction:row;align-items:center;padding:5px 10px 4px;gap:2px;border-radius:0;background:linear-gradient(135deg,#20273e,#121622 64%,#1a1928)}
- .phoneControls{display:flex;flex:1;align-items:center;gap:6px;justify-content:space-between}
- .phoneControls h2{font-size:23px;line-height:1.2;letter-spacing:.01em;margin:0 0 0 5px;color:#fff;white-space:nowrap}
- .hasAgenda .timeModes{width:auto;margin:0;padding:0;gap:2px}
- .hasAgenda .timeModes button,.jumpToday{min-height:44px;padding:6px 9px;font-size:15px;border-color:transparent;background:transparent;color:#bedaff}
- .hasAgenda .timeModes .exportCalendar{color:#ead1a7}
- .weekLabels,.phoneWeek{display:grid;grid-template-columns:var(--rail) repeat(7,minmax(0,1fr));text-align:center}
- .weekLabels{position:sticky;top:var(--bar-h);z-index:6;padding-block:8px 10px;font-weight:600;font-size:16px;line-height:1.3;color:#f5f6fc;background:#10121a}
- .weekLabels small{color:#939baf;font-weight:400}
- .weekLabels span:nth-last-child(-n+2){color:#a2a5b0}
- .weekStream{position:relative;overflow-y:auto;overflow-x:hidden;height:min(calc(6 * var(--weekH)),calc(var(--view-height) - var(--bar-h) - 44px));overflow-anchor:none;scrollbar-width:none;touch-action:pan-y pinch-zoom;background:#0e1015;scroll-snap-type:y proximity}
- .weekStream::-webkit-scrollbar{display:none}
- .weekStream:focus-visible{outline-offset:-2px}
- .weekStream::after{content:"";height:var(--tail,0px);display:block}
- .phoneWeek{position:relative;--visible:3;min-height:var(--weekH);border-top:2px solid #30323b;scroll-snap-align:start;grid-template-rows:29px repeat(var(--visible),minmax(27px,1fr)) 36px;container-type:inline-size}
- .phoneWeek.isOpen{--visible:var(--lanes)}
- .phoneWeek:not(.foldable){grid-template-rows:29px repeat(3,minmax(27px,1fr)) 6px}
- .phoneWeek:not(.isOpen) .extraRun{display:none}
- .isoWeek{grid-row:1/-1;grid-column:1}
- .isoWeek span{display:block;position:sticky;top:4px}
- .dayArea,.dayArea:hover:not(:disabled),.dayArea:active{grid-row:2/-2;background:transparent;padding:0;border:0;border-radius:0;box-shadow:none;transform:none}
- .dayArea.todayArea{background:#6faff410}
- .weekMore,.weekMore:hover:not(:disabled){grid-row:-2/-1;grid-column:2/-1;border:0;border-radius:6px;background:#1c2637;color:#bdd8ff;font-size:14px;line-height:1.25;padding:2px 4px;margin:2px 3px 3px;transform:none;box-shadow:none}
- .isOpen .weekMore{background:#253753;color:#e8f0ff}
- .isoWeek{background:#1e2129;font-size:14px;color:#b0b5c1;font-variant-numeric:tabular-nums;padding-top:4px}
- .phoneDay,.phoneDay:hover:not(:disabled),.phoneDay:active{grid-row:1;position:sticky;top:0;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:3px;container-type:inline-size;border:0;border-radius:0;background:#0e1015;padding:2px 1.6px 0;min-width:0;box-shadow:none;transform:none;font-size:15px;line-height:1.1;color:#bec3ce;overflow:hidden}
- .phoneDay:disabled{color:#595e6b;opacity:1}
- .phoneDay:focus-visible{outline:2px solid #a2ceff;outline-offset:-2px}
- .phoneDay .dateNo,.phoneDay .monthStart{display:grid;place-items:center;height:24px;flex-shrink:0;white-space:nowrap;align-self:center;min-width:24px;font-weight:600}
- .monthStart{color:#fff;font-size:min(26cqw,14px)}
- .phoneDay[aria-current=date] .dateNo,.phoneDay[aria-current=date] .monthStart{color:#0b1724;background:#9dcdff;border-radius:20px;padding:0 4px}
- .phoneDay[aria-current=date]{background:#142032}
- .eventChip{margin:1.5px 2px;min-width:0;position:relative;pointer-events:none;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 7px;line-height:24px;font-size:15px;border-radius:5px;align-self:center;text-align:center;letter-spacing:-.01em}
- .eventChip.singleDay{padding:0 1px;font-size:min(2.92cqw,15px);letter-spacing:-.025em}
- .eventChip.continued{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0;border-left:2px dashed currentColor}
- .eventChip.continues{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0;border-right:2px dashed currentColor}
- .eventChip{color:#b6dcff;background:#204566}
- .eventChip[data-tone=green]{background:#194c36;color:#a9eec8}
- .eventChip[data-tone=violet]{background:#423260;color:#e4cbff}
- .eventChip[data-tone=gold]{background:#544124;color:#f2d49a}
- .eventChip[data-tone=teal]{background:#164750;color:#9de5eb}
- .eventChip.opening{box-shadow:inset 2px 0 currentColor}
- @media(prefers-reduced-motion:no-preference){.isOpen .extraRun{animation:showContent .16s ease-out}}
- .schedule:is(.pageFull,:fullscreen) .hasAgenda{margin:0;--weekH:max(149px,calc((var(--view-height) - 174px)/6))}
- .daySheet{margin:auto auto 0;width:100%;max-width:100%;max-height:calc(var(--view-height)*.78);padding:0 10px max(12px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border:1px solid #435571;background:#151d2d;color:#eff3fa;overflow:auto;overscroll-behavior:contain}
- .daySheet::backdrop{background:#040811ab}
- .sheetHead{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px;z-index:1;background:#151d2d;border-bottom:1px solid var(--line)}
- .sheetHead h2{font-size:20px;margin:0}
- .daySheet .mobileAgenda{padding:12px 5px}
- .daySheet .slotHead time{font-size:16px}
-}
-@media(max-width:760px) and (prefers-reduced-motion:no-preference){
- .daySheet[open]{animation:enterDialog .16s ease-out}
-}
+/* Keep phone text at device size, including dialogs. Only .timeScroll is zoomed. */
+#dashboard.fitTimeline{zoom:1;--view-height:100dvh;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+.fitTimeline .zoomSetting{display:none}
+.fitTimeline .links{font-size:15px;gap:20px}
+.fitTimeline .quickCalendar select{font-size:16px;padding:7px 9px;min-height:42px}
+.fitTimeline .intro,.fitTimeline .scheduleTools .low{font-size:14px;line-height:1.6}
+.fitTimeline .siteTabs a{font-size:15px}
+.fitTimeline .schedule{--lane:108px}
+.fitTimeline .timeScroll{max-height:calc(var(--grid-height)*.76);text-size-adjust:none;-webkit-text-size-adjust:none}
+.fitTimeline .schedule.allRows .timeScroll{max-height:none}
+.fitTimeline .schedule:is(:fullscreen,.pageFull):not(.allRows) .timeScroll{max-height:calc(var(--grid-height)*.8)}
+.fitTimeline .timeTrack .laneName{font-size:15px;letter-spacing:.04em;line-height:1.55;padding:0 5px}
+.fitTimeline .timeTrack .slotBody{display:flex}
+.fitTimeline .timeTrack .slot img{float:none;margin:0}
+.fitTimeline .timeTrack .portrait{width:68px;height:68px}
+.fitTimeline .timeTrack .motive{width:88px;height:62px}
+.fitTimeline .timeTrack .slotHead{gap:5px 9px}
+.fitTimeline .timeTrack .slotHead small.remaining{font-size:12px;white-space:nowrap;font-weight:400}
+.fitTimeline .timeTrack .tick small{line-height:inherit}
+.fitTimeline .cursorTip{font-size:13px;line-height:1.55;padding:5px 0;text-align:center;white-space:nowrap}
+.fitTimeline .gridScale{min-width:0}
+.fitTimeline .timeBar{--gap:5px;flex-direction:column;align-items:stretch}
+.fitTimeline .timeBar .timeNav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gap);padding:7px;flex:auto}
+.fitTimeline .timeNav button,.fitTimeline .timeNav select,.fitTimeline .timeNav small{grid-column:span 2;min-width:0;font-size:14px;padding:6px 1px;text-align:center;white-space:nowrap}
+.fitTimeline .timeNav input[type=range]{grid-column:1/-1;order:5;width:100%;margin:0}
+.fitTimeline .timeNav small{align-self:center;font-size:13px;font-variant-numeric:tabular-nums}
+.fitTimeline .timeNav button,.fitTimeline .timeNav select{min-height:37px}
+.fitTimeline .timeNav select{width:100%;text-overflow:ellipsis}
+.fitTimeline .timeModes{display:flex;justify-content:flex-end;gap:var(--gap);padding:2px 7px 7px}
+.fitTimeline .timeModes button{min-height:38px;font-size:14px;padding:6px;flex:1}
+.fitTimeline .timeModes .expandRows{flex:1.4}
+.fitTimeline .timeModes .exportCalendar{flex:1.25}
 @media(max-width:365px){
- .phoneControls h2{font-size:19px}
- .hasAgenda .timeModes button,.jumpToday{font-size:14px;padding:5px 6px}
- .monthStart{font-size:min(26cqw,12px)}
+ .fitTimeline .quickCalendar small{font-size:12px}
+ .fitTimeline .quickCalendar select{padding:5px;font-size:14px}
+ .fitTimeline .timeNav button,.fitTimeline .timeNav select{font-size:13px}
+ .fitTimeline .timeNav small{font-size:11px}
+ .fitTimeline .siteTabs a{font-size:14px}
+}
+@media(max-height:520px){
+ .fitTimeline .timeBar{position:sticky}
+ .fitTimeline .timeBar .timeNav{display:flex;flex-wrap:wrap}
+ .fitTimeline .timeNav input[type=range]{flex:1 1 90px;min-width:80px;width:auto}
+ .fitTimeline .timeNav select{width:auto}
+ .fitTimeline .timeModes button{flex:auto}
 }
