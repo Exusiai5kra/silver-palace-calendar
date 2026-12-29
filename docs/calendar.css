@@ -69,9 +69,11 @@ body.calendarOverlay{overflow:hidden}
 .tick small{font-size:10px}.tick.weekend{background:#31405c;color:#f6d598}.tick.muted{opacity:.45}
 .tick.today{background:#86dccc;color:#112735;font-weight:700}.tick.today small{color:inherit}
 .timeCells{display:grid;grid-template-columns:100%;gap:6px 0;padding:6px 0;background-image:linear-gradient(90deg,#687fa42e 1px,transparent 1px);background-size:var(--day) 100%}
-.nowLayer{pointer-events:none;position:absolute;inset:76px 0 0 var(--lane);z-index:3}
+/* Guides stay in the gaps, below both kinds of cards and the frozen labels. */
+.nowLayer,.cursorRule,.cursorColumn{pointer-events:none;position:absolute;z-index:1}
+.nowLayer{inset:76px 0 0 var(--lane)}
 .nowLine{position:absolute;inset-block:0;width:2px;background:#76f9d582;box-shadow:0 0 4px #51ffce44}
-.timeBand,.pinEvent{position:relative;min-width:0;display:block;border-radius:6px;background:linear-gradient(110deg,var(--surface),#212f48);box-shadow:inset 0 0 0 1px #151d2e}
+.timeBand,.pinEvent{position:relative;z-index:2;min-width:0;display:block;border-radius:6px;background:linear-gradient(110deg,var(--surface),#212f48);box-shadow:inset 0 0 0 1px #151d2e}
 .timeBand::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--tint);border-radius:6px 6px 0 0}
 .timeBand.permanent::before{height:1px;background:repeating-linear-gradient(90deg,#a1bdf5 0 7px,transparent 7px 12px)}
 .pinEvent{border:1px dashed #526384;background:#212d41}
@@ -151,7 +153,7 @@ body.calendarOverlay{overflow:hidden}
 .giftCard[data-state=expired]{background:#191e28;filter:grayscale(1)}
 .giftCard[data-state=expired] :is(strong,code,small,p,a){color:#a5adbb}
 .giftCard[data-state=expired] code{text-decoration:line-through;text-decoration-thickness:2px}
-.cursorRule{pointer-events:none;position:absolute;top:0;bottom:0;width:1px;z-index:7;background:#ffcf84;box-shadow:0 0 4px #f9be6299}
+.cursorRule{inset-block:0;width:1.5px;background:#ffcf84;box-shadow:0 0 7px #ffc969cc}
 .cursorTip{pointer-events:none;position:fixed;z-index:100;color:#111722;background:#ffdfaa;border:1px solid #ffeaca;border-radius:7px;padding:5px 11px;font:600 14px/1.5 system-ui;box-shadow:0 3px 12px #060b1799}
 @media(max-width:760px){
  #dashboard{padding:0 12px 28px}
@@ -214,15 +216,14 @@ body.calendarOverlay{overflow:hidden}
 .timeScroll a{cursor:pointer}
 .schedule:is(:fullscreen,.pageFull):not(.allRows) .timeScroll{max-height:calc(var(--view-height) - 100px)}
 dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
-.cursorColumn{position:absolute;inset-block:0;width:var(--day);pointer-events:none;z-index:2;background:linear-gradient(#f9cc712b,#e6b36916);box-shadow:inset 1px 0 #ffda8655,inset -1px 0 #ffda8655}
-.cursorRule{width:1.5px;box-shadow:0 0 7px #ffc969cc}
+.cursorColumn{inset-block:0;width:var(--day);background:linear-gradient(#f9cc712b,#e6b36916);box-shadow:inset 1px 0 #ffda8655,inset -1px 0 #ffda8655}
 .timeTrack .tick.dayFocus{background:#f7d89f;color:#231d14;box-shadow:inset 0 -3px #ffc86e;opacity:1}
 .tick.dayFocus small{color:inherit}
 .timeTrack .lane.rowFocus{background:#2c3547}
 .timeTrack .rowFocus>.laneName{background:#3d4050;color:#ffe6b8;box-shadow:inset 4px 0 #f2c986,3px 0 7px #080e1c88}
 .timeTrack :is(.timeBand,.pinEvent).dateMatch{box-shadow:inset 0 0 0 1px var(--tint),0 0 9px color-mix(in srgb,var(--tint) 25%,transparent)}
 .timeTrack :is(.timeBand,.pinEvent).crossMatch{
- z-index:1;outline:2px solid #ffdea2;outline-offset:-2px;
+ z-index:3;outline:2px solid #ffdea2;outline-offset:-2px;
  box-shadow:inset 0 0 28px #ffc66728,0 0 16px #ffc26875,0 0 4px #ffe1aa99;
  background:linear-gradient(110deg,var(--surface),#394660)
 }
@@ -242,7 +243,7 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
  .siteTabs a,button,select,.links a,.sources a,.slotHead a{transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .15s}
  .timeTrack :is(.lane,.laneName,.tick,.timeBand,.pinEvent,.slot img){transition:box-shadow .16s,background-color .15s,color .15s,outline-color .15s}
  .giftCard,.mobileAgenda .slot,.noteLane .slot{animation:riseCard .24s ease-out;transition:transform .18s,box-shadow .18s,border-color .18s}
- .schedule:not([hidden]),.gifts:not([hidden]),.cursorTip:not([hidden]),.timeTrack .lane,.scheduleTools.open{animation:showContent .17s ease-out}
+ .schedule:not([hidden]),.gifts:not([hidden]),.cursorTip:not([hidden]),.scheduleTools.open{animation:showContent .17s ease-out}
  .calendarExport[open]{animation:enterDialog .2s ease-out}
  button:not(:disabled):active,.siteTabs a:active{transform:scale(.96)}
 }
@@ -264,3 +265,73 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
  #dashboard :is(.mobileAgenda,.noteLane) .slot h3{font-size:20px}
 }
 @media(max-width:365px){.siteTabs a,.timeModes button{font-size:14px}}
+/* Compact calendar and agenda share the selected date and range filter. */
+.pocketCalendar{max-width:950px;margin:auto;padding:0 14px 14px}
+.monthPicker{background:#192338;border-radius:16px;padding:0 10px 5px;margin-top:8px}
+.monthControls,.dayCaption,.monthLegend{display:flex;align-items:center;gap:8px}
+.monthControls{padding:9px 4px}
+.monthControls h2{font-size:20px;line-height:1.3;margin:0 auto 0 4px;font-weight:600}
+.monthControls button{border:0;background:none;color:#9dcbff;padding:0;width:46px;height:46px;font:28px/1 system-ui}
+.monthControls .goToday{font:600 16px/1.3 system-ui;border:1px solid #4b6992;width:60px;height:40px;border-radius:20px}
+.weekNames,.monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.weekNames{padding:0 0 5px;color:#abbdd8;font-size:15px}
+.weekNames span:nth-child(n+6){color:#92c6ff}
+.monthGrid{touch-action:pan-y pinch-zoom;user-select:none}
+.monthDate{border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;padding:0;height:54px;color:#eef5ff;font-size:18px;font-variant-numeric:tabular-nums}
+.monthDate.outside:not(:disabled){color:#90a3c0}
+.monthDate .dayNumber{display:grid;place-items:center;min-width:36px;height:36px;border-radius:50%}
+.monthDate[aria-current=date] .dayNumber{box-shadow:inset 0 0 0 2px #80c6ff;color:#9ad4ff}
+.monthDate[aria-pressed=true] .dayNumber{color:#10203a;background:#9aceff;font-weight:700;box-shadow:0 2px 10px #2c8bfd45}
+.dayMarks{display:flex;gap:3px;height:6px;align-items:center}
+.dayMarks i{border-radius:50%;width:6px;height:6px}
+.dayMarks.continuing{width:13px;height:3px;margin-block:1.5px;border-radius:2px;background:#617597}
+.monthLegend{padding:3px 6px 0;font-size:14px;color:#bac9de;gap:14px}
+.weekToggle{margin-left:auto;font-size:15px;min-height:42px;color:#a6d4ff;background:transparent;border:none;padding:5px}
+.dayCaption{justify-content:space-between;margin:12px 2px 4px;padding:0 5px}
+#dashboard .dayCaption h3{font-size:19px;margin:6px 0}
+.dayCaption small{font-size:15px}
+.agendaLine{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:7px 0;align-items:stretch}
+.dayKind{display:grid;align-content:start;justify-items:end;gap:5px;text-align:right;padding:9px 3px 0 0;font-size:15px}
+.dayKind strong,.dayKind time{color:var(--category)}
+.dayKind small{font-size:14px;line-height:1.45}
+.agendaLine .slot{padding:12px 14px;border:1px solid #364564;border-left:4px solid var(--category);background:color-mix(in srgb,var(--category) 7%,#172237);border-radius:11px}
+.agendaLine .slotHead{gap:5px 10px;margin-bottom:8px}
+.agendaLine .slotHead time,.agendaLine .remaining{font-size:15px;letter-spacing:0;color:#dce8f9}
+.agendaLine .slotHead a{font-size:14px;white-space:nowrap}
+.agendaLine .remaining{order:3}
+.agendaLine .slotBody{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px 10px}
+.agendaLine .slotBody>div{display:contents}
+.agendaLine .slotBody img{float:none;width:46px;height:46px;margin:0}
+.agendaLine .slotBody img.motive{width:64px}
+.agendaLine p,.agendaLine .slotBody:not(:has(img)) h3{grid-column:1/-1}
+#dashboard .agendaLine .slot h3{margin:0;font-size:19px}
+#dashboard .agendaLine .slot p{line-height:1.65;font-size:16px}
+@media(prefers-reduced-motion:no-preference){
+ .monthDate .dayNumber{transition:background .14s,color .14s,box-shadow .14s}
+ .agendaLine{animation:riseCard .2s ease-out}
+}
+@media(max-width:760px){
+ .quickCalendar select{min-height:46px;font-size:16px;padding:6px 9px}
+ .pocketCalendar{padding:0 5px 10px}
+ .monthPicker{margin-top:0;padding:0 3px 2px}
+ .monthControls{padding:4px 2px;gap:2px}
+ .monthControls h2{font-size:19px}
+ .hasAgenda .timeBar{position:static;background:none;border:none}
+ .hasAgenda .timeModes{padding:2px 5px 4px}
+ .hasAgenda .timeModes button{font-size:15px;min-height:37px;padding:4px 10px;background:none;border:none}
+ .monthDate{height:51px}
+ .agendaLine{grid-template-columns:62px minmax(0,1fr);gap:7px}
+ .agendaLine .slot{padding:11px}
+ #dashboard .agendaLine .slot p{font-size:17px}
+ .agendaLine .slotHead time{font-size:15px}
+ .dayKind small{font-size:14px}
+ .dayKind strong{font-size:15px}
+ .agendaLine .slotHead .remaining{font-size:15px}
+}
+@media(max-width:365px){
+ .agendaLine{grid-template-columns:1fr;gap:4px}
+ .dayKind{display:flex;align-items:center;padding:0 3px;gap:8px}
+ .monthControls h2{font-size:16px}
+ .monthControls button{width:38px}
+ .monthLegend{gap:6px;font-size:13px}
+}

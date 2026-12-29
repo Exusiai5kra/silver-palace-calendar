@@ -6,6 +6,7 @@ const read=name=>fs.readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'
 const {events,phases,sources,thumbs,calendarFaces}=vm.runInNewContext(
   read('images.js')+'\n'+read('schedule.js')+'\n({events,phases,sources,thumbs,calendarFaces})');
 new vm.Script(read('calendar.js'));
+new vm.Script(read('agenda.js'));
 const {giftCodes,codeSources,codeStatus}=vm.runInNewContext(
   read('codes.js')+'\n({giftCodes,codeSources,codeStatus})');
 assert.equal(new Set(giftCodes.map(g=>g.region+':'+g.code)).size,giftCodes.length);
