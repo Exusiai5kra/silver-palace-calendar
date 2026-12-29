@@ -115,16 +115,14 @@ body.calendarOverlay{overflow:hidden}
 
 @media(max-width:650px){#dashboard{padding:0 10px 30px}.timeModes{justify-content:center}.timeModes button{padding:5px 7px}.timeNav{flex-basis:auto}.links{font-size:13px}}
 .siteTabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}
-.siteTabs a,.layoutToggle,.foldFilters{border-radius:9px;border:1px solid var(--line);background:#192332;padding:9px 17px;font-size:15px;color:#d9e2f3;font-weight:500;text-decoration:none}
+.siteTabs a,.layoutToggle{border-radius:9px;border:1px solid var(--line);background:#192332;padding:9px 17px;font-size:15px;color:#d9e2f3;font-weight:500;text-decoration:none}
 .siteTabs a[aria-current=page]{background:#f2d5a1;color:#152132;border-color:#f2d5a1;font-weight:700}
-.quickCalendar{display:flex;align-items:center;gap:10px;margin:10px 0}
-.quickCalendar small{font-size:15px;font-weight:600;color:#a5d9cd;margin-right:auto}
-@media(min-width:761px){.quickCalendar{display:none}.scheduleTools .line .layoutToggle{display:block}}
+
 .mobileAgenda .slotBody img{margin-bottom:6px}
 #dashboard .mobileAgenda .slotBody p{overflow-wrap:break-word;word-break:normal}
 #dashboard .mobileAgenda .slotHead time{white-space:normal}
 .noteLane .slotHead .remaining{margin-right:auto}
-.quickCalendar .foldFilters{display:none}
+
 .layoutToggle{padding:6px 15px}
 .mobileAgenda,.giftGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:12px;padding:12px}
 .mobileAgenda h2{grid-column:1/-1;font-size:17px;margin:8px 1px 0;color:var(--gold)}
@@ -162,10 +160,7 @@ body.calendarOverlay{overflow:hidden}
  .links{gap:20px;font-size:14px}
  .siteTabs{display:grid;grid-template-columns:1fr 1.4fr .85fr;gap:5px;margin:12px 0}
  .siteTabs a{padding:11px 1px;text-align:center;font-size:14px}
- .quickCalendar{gap:6px;margin:8px 0}
- .quickCalendar .foldFilters{display:block}
- .quickCalendar button{padding:8px 12px;min-height:42px;font-size:15px}
- .quickCalendar small{font-size:14px}
+
  .mobileAgenda .slotHead time{flex-basis:auto!important}
  .mobileAgenda .slotBody{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 10px}
  .mobileAgenda .slotBody>div{display:contents}
@@ -174,8 +169,7 @@ body.calendarOverlay{overflow:hidden}
  .mobileAgenda .slotBody:has(img) h3{grid-column:2}
  .mobileAgenda .slotBody .portrait{width:46px;height:46px}
  .mobileAgenda .slotBody .motive{width:68px;height:43px}
- .scheduleTools:not(.open){display:none}
- .scheduleTools.open{margin:8px 0}
+
  .chipline .pick,.scheduleTools .line button{min-height:40px;padding:7px 12px}
  .scheduleTools .line{gap:9px}
  .timeModes{width:100%;justify-content:flex-end;padding:6px;gap:6px}
@@ -202,7 +196,7 @@ body.calendarOverlay{overflow:hidden}
  .timeBand .slot{max-width:calc(100cqw - var(--lane) - 22px)}
  .slotHead .remaining{max-width:100%;white-space:normal}
 }
-@media(max-width:365px){.timeModes button{font-size:13px;padding:6px}.quickCalendar button{font-size:14px;padding:6px 8px}.siteTabs a{font-size:13px}.giftLine code{font-size:17px}}
+@media(max-width:365px){.timeModes button{font-size:13px;padding:6px}.siteTabs a{font-size:13px}.giftLine code{font-size:17px}}
 /* The page density is independent of time-axis pixels per day. */
 #dashboard{--page-scale:.8;--view-height:125dvh;zoom:var(--page-scale);max-width:2400px}
 .zoomSetting{display:inline-flex;align-items:center;gap:7px;color:var(--low);font-size:14px}
@@ -242,7 +236,7 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
  .siteTabs a,button,select,.links a,.sources a,.slotHead a{transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .15s}
  .timeTrack :is(.lane,.laneName,.tick,.timeBand,.pinEvent,.slot img){transition:box-shadow .16s,background-color .15s,color .15s,outline-color .15s}
  .giftCard,.mobileAgenda .slot,.noteLane .slot{animation:riseCard .24s ease-out;transition:transform .18s,box-shadow .18s,border-color .18s}
- .schedule:not([hidden]),.gifts:not([hidden]),.cursorTip:not([hidden]),.scheduleTools.open{animation:showContent .17s ease-out}
+ .schedule:not([hidden]),.gifts:not([hidden]),.cursorTip:not([hidden]){animation:showContent .17s ease-out}
  .calendarExport[open]{animation:enterDialog .2s ease-out}
  button:not(:disabled):active,.siteTabs a:active{transform:scale(.96)}
 }
@@ -254,7 +248,7 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
  .links{gap:12px;flex-wrap:wrap}
  .zoomSetting select{font-size:16px;padding:7px 9px}
  .giftGrid,.mobileAgenda{grid-template-columns:minmax(0,1fr)}
- .siteTabs a,.quickCalendar button,.timeModes button,.giftLine button,.chipline button{min-height:48px;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+ .siteTabs a,.timeModes button,.giftLine button,.chipline button{min-height:48px;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
  .giftCard p,#dashboard :is(.mobileAgenda,.noteLane) .slot p{font-size:18px;line-height:1.68}
  .giftCard small,.slotHead small.remaining,.mobileAgenda .slotHead time,.noteLane .slotHead time{font-size:16px}
  #dashboard :is(.mobileAgenda,.noteLane) .slot h3{font-size:20px}
@@ -264,7 +258,7 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
 #dashboard.fitTimeline{zoom:1;--view-height:100dvh;text-size-adjust:100%;-webkit-text-size-adjust:100%}
 .fitTimeline .zoomSetting{display:none}
 .fitTimeline .links{font-size:15px;gap:20px}
-.fitTimeline .quickCalendar select{font-size:16px;padding:7px 9px;min-height:42px}
+
 .fitTimeline .intro,.fitTimeline .scheduleTools .low{font-size:14px;line-height:1.6}
 .fitTimeline .siteTabs a{font-size:15px}
 .fitTimeline .schedule{--lane:108px}
@@ -294,8 +288,7 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
 .fitTimeline .timeModes .expandRows{flex:1.4}
 .fitTimeline .timeModes .exportCalendar{flex:1.25}
 @media(max-width:365px){
- .fitTimeline .quickCalendar small{font-size:12px}
- .fitTimeline .quickCalendar select{padding:5px;font-size:14px}
+
  .fitTimeline .timeNav button,.fitTimeline .timeNav select{font-size:13px}
  .fitTimeline .timeNav small{font-size:11px}
  .fitTimeline .siteTabs a{font-size:14px}
@@ -305,4 +298,53 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
  .fitTimeline .timeNav input[type=range]{flex:1 1 90px;min-width:80px;width:auto}
  .fitTimeline .timeNav select{width:auto}
  .fitTimeline .timeModes button{flex:auto}
+}
+/* Navigation and filters share one DOM between the desktop rail and the drawer. */
+#dashboard{padding:0 1.4vw 28px;display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+#dashboard.withSide{grid-template-columns:clamp(276px,18vw,322px) minmax(0,1fr);gap:18px}
+#sidebar{--soft:#becce3;--rim:#35445f;position:sticky;top:0;min-width:0;max-height:var(--view-height);overflow:auto;overscroll-behavior:contain;background:#161e2b;border:1px solid var(--line);border-radius:0 0 14px 14px;padding:18px 16px;scrollbar-width:thin;scrollbar-color:#52617a transparent}
+#sidebar header{padding:0 0 15px;gap:12px;display:block}
+#sidebar header b{letter-spacing:.075em;font-size:11px;display:block;color:#eaca98;margin-top:4px}
+#sidebar h1{font-size:23px;line-height:1.4;margin:12px 0}
+#sidebar h1 span{display:block;font-size:16px;color:#c6d4e8;font-weight:500}
+#sidebar .links{gap:10px 18px;justify-content:space-between;font-size:14px}
+#sidebar .zoomSetting{width:100%;justify-content:space-between;display:flex}
+#dashboard.fitTimeline .zoomSetting{display:none}
+#sidebar .closeSide{float:right;font-size:13px;line-height:1.3;padding:5px 7px;color:#ced9ec;background:#1f293a}
+#sidebar .siteTabs{display:grid;grid-template-columns:1fr;gap:6px;margin:16px 0}
+#sidebar .siteTabs a{display:flex;justify-content:flex-start;min-height:42px;padding:9px 14px;text-align:left;font-size:16px}
+#sidebar .scheduleTools{display:grid;margin:0;gap:18px;padding:16px 0 0;background:none;border:0;border-top:1px solid var(--rim);border-radius:0}
+#sidebar .chipline{gap:7px;align-items:stretch}
+#sidebar .chipline strong{flex-basis:100%;font-size:15px;margin:0 0 2px}
+#sidebar .pick{flex:1 0 26%;min-height:36px;font-size:14px;padding:5px 8px;border-radius:8px}
+#sidebar .pick[data-filter=months]{flex-basis:42%}
+#sidebar .scheduleTools .line{display:grid;grid-template-columns:1fr auto;gap:10px 6px;padding-top:15px}
+#sidebar .line :is(.nowDate,.low,.layoutToggle){grid-column:1/-1}
+#sidebar .line .layoutToggle{grid-row:1;width:100%;padding:8px 12px}
+#sidebar .line .low{line-height:1.6;font-size:13px;margin:0}
+#sidebar .line a{font-size:14px}
+#sidebar .line button{padding:5px;border-radius:8px}
+#dashboard>.schedule,#dashboard>.gifts{min-width:0;padding-top:12px}
+#dashboard>.schedule:is(.pageFull,:fullscreen){padding-top:8px}
+#dashboard>.gifts .sideMenu{margin:0 0 8px}
+.sideDrawer{position:fixed;inset:0 auto 0 0;margin:0;padding:0;max-width:94vw;width:338px;height:100%;max-height:none;background:#161e2b;color:var(--fg);border:0;box-shadow:10px 0 44px #0007;overscroll-behavior:contain}
+.sideDrawer::backdrop{background:#040813ac}
+.sideDrawer #sidebar{position:static;max-height:none;overflow:visible;padding:18px 16px max(18px,env(safe-area-inset-bottom));border:0}
+.sideDrawer #sidebar .closeSide{padding:9px 12px;font-size:15px}
+.sideDrawer #sidebar .pick{min-height:42px;font-size:15px}
+.sideDrawer #sidebar .layoutToggle{font-size:16px}
+.sideMenu{white-space:nowrap;color:#ffdeaa}
+.fitTimeline .timeModes .sideMenu{flex:1.2;padding-inline:3px}
+.fitTimeline .timeModes:has(.sideMenu:not([hidden])) button{min-width:max-content}
+@media(max-width:760px){
+ #dashboard{padding-inline:10px}
+ .fitTimeline .timeModes{column-gap:4px;row-gap:6px}
+}
+@media(max-width:365px){
+ .fitTimeline .timeModes button{padding-inline:3px;font-size:13px}
+ #sidebar header b{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .sideDrawer[open]{animation:drawerEnter .18s ease-out}
+ @keyframes drawerEnter{from{transform:translateX(-100%)}to{transform:none}}
 }

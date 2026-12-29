@@ -46,23 +46,15 @@ function calendar(){
  }
  const tabs=el('nav',undefined,'siteTabs'),gifts=el('section',undefined,'gifts');
  const refreshCodes=buildCodes(gifts);
- const narrow=matchMedia('(max-width: 760px)');
  const pages={calendar:'活动日历',reminders:'截止与其他提醒',codes:'兑换码'};
  const isNote=name=>['截止提醒','邮件赠礼','社区联动','修复记录'].includes(name);
  let section='',layout='timeline',savedScroll=null,nextChange=Infinity;
  const filters={calendar:new Set(),reminders:new Set()};
  const list=el('div',undefined,'mobileAgenda');
- const quick=el('div',undefined,'quickCalendar');
  const mode=selectBox('日历视图',[['timeline','时间轴'],['list','日程列表']],()=>{
    layout=mode.value;render()
  });
  mode.className='layoutToggle';
- const fold=button('筛选',()=>{
-   tools.classList.toggle('open');fold.setAttribute('aria-expanded',String(tools.classList.contains('open')))
- },'foldFilters');
- fold.setAttribute('aria-expanded','false');
- const totals=el('small');
- quick.append(totals,fold,mode);
  for(const [id,title] of Object.entries(pages)){
    const a=el('a',title);a.href='#'+id;a.dataset.page=id;tabs.append(a)
  }
@@ -78,6 +70,11 @@ function calendar(){
      if(a.dataset.page===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
    }
    wrap.hidden=section==='codes';gifts.hidden=!wrap.hidden;
+   tools.hidden=wrap.hidden;
+   if(wrap.hidden)menu.textContent='☰ 菜单';
+   if(wrap.hidden)gifts.prepend(menu);else modes.prepend(menu);
+   if(drawer.open)drawer.close();
+   if(wrap.hidden&&isFull())toggleFull();
    document.title='白银之城 · '+pages[section];
    if(wrap.hidden){refreshCodes();hideGuide();return}
    today=dateNow();
@@ -87,7 +84,6 @@ function calendar(){
    chips('月份',months,scheduleState.months,'months');
    chips('日程',types,scheduleState.types,'types');
    tools.append(toolbar);mode.hidden=section!=='calendar';
-   (narrow.matches?quick:toolbar).append(mode);
    render();
    if(section==='calendar'&&savedScroll&&!scroll.hidden){
      [scroll.scrollLeft,scroll.scrollTop]=savedScroll;sync()
@@ -119,7 +115,52 @@ function calendar(){
  const wrap=el('div',undefined,'schedule'),tools=el('div',undefined,'scheduleTools'),board=el('div',undefined,'scheduleBoard');
  const toolbar=el('div',undefined,'line'),summary=el('span',undefined,'low');
  summary.setAttribute('aria-live','polite');
- dash.append(tabs);
+ const sidebar=document.getElementById('sidebar');
+ const drawer=el('dialog',undefined,'sideDrawer');
+ drawer.setAttribute('aria-label','导航与筛选');
+ const compactNav=matchMedia('(max-width: 1024px), (max-width:1180px) and (pointer:coarse)');
+ let collapsed=false;
+ const closeSide=button('‹ 收起',()=>{
+   if(drawer.open)drawer.close();
+   else{collapsed=true;mountNav();menu.focus({preventScroll:true})}
+ },'closeSide');
+ const menu=button('☰ 菜单',()=>{
+   if(inDrawer()){
+     if(!drawer.open)drawer.showModal()
+   }else{
+     collapsed=false;mountNav();closeSide.focus({preventScroll:true})
+   }
+   menu.setAttribute('aria-expanded','true')
+ },'sideMenu');
+ menu.setAttribute('aria-label','打开导航与筛选');
+ menu.setAttribute('aria-controls','sidebar');
+ const inDrawer=()=>compactNav.matches||isFull();
+ function mountNav(){
+   const overlay=inDrawer();
+   if(drawer.open)drawer.close();
+   if(overlay){
+     (isFull()?wrap:dash).append(drawer);
+     drawer.append(sidebar)
+   }else{
+     dash.prepend(sidebar)
+   }
+   sidebar.hidden=!overlay&&collapsed;
+   menu.hidden=!overlay&&!collapsed;
+   menu.setAttribute('aria-expanded',String(menu.hidden));
+   closeSide.textContent=overlay?'关闭 ×':'‹ 收起';
+   dash.classList.toggle('withSide',menu.hidden)
+ }
+ drawer.onclose=()=>menu.setAttribute('aria-expanded',String(menu.hidden));
+ drawer.onclick=e=>{
+   if(e.target!==drawer)return;
+   const rect=drawer.getBoundingClientRect();
+   if(e.clientX>rect.right||e.clientX<rect.left)drawer.close()
+ };
+ tabs.addEventListener('click',e=>{
+   if(drawer.open&&e.target.closest('a'))drawer.close()
+ });
+ sidebar.querySelector('header').prepend(closeSide);
+ sidebar.append(tabs,tools);
  const help=el('p','资料更新 '+updated+' · UTC+8 · 持续天数按官方日期跨度计算，不足整日的时刻以公告为准。','low intro');
  function chips(name,options,set,key){
    const line=el('div',undefined,'chipline');line.setAttribute('role','group');line.setAttribute('aria-label',name+'多选');
@@ -135,7 +176,7 @@ function calendar(){
    tools.append(line)
  }
  toolbar.append(summary,button('重置筛选',()=>{scheduleState.types.clear();scheduleState.months.clear();render()}),link('官方日历原帖 ↗',sources[43].source));
- wrap.append(quick,tools,board,help);dash.append(wrap,gifts);
+ wrap.append(board,help);dash.append(wrap,gifts,drawer);
 
  const nav=el('div',undefined,'timeNav'),scroll=el('div',undefined,'timeScroll'),track=el('div',undefined,'timeTrack');
  const rail=el('input'),windowLabel=el('small'),nowLabel=el('span',undefined,'nowDate');
@@ -179,7 +220,7 @@ function calendar(){
  const full=button('全屏',toggleFull,'fullCalendar');
  modes.append(expand,full);bar.append(nav,modes);
  board.append(bar,scroll,list,reminders,empty);
- toolbar.prepend(nowLabel);
+ toolbar.prepend(nowLabel);toolbar.append(mode);
 
  // A normal device viewport keeps the controls readable. Fit only the time grid.
  const fitGrid=matchMedia('(max-width:760px), (max-width:1180px) and (pointer:coarse)');
@@ -267,7 +308,7 @@ function calendar(){
    full.title=active?'Esc 退出全屏':'仅显示活动日历';
    document.body.classList.toggle('calendarOverlay',wrap.classList.contains('pageFull'));
    if(!active)wrap.scrollTop=0;
-   fitTimeline();sync();pinDates()
+   mountNav();fitTimeline();sync();pinDates()
  }
  async function toggleFull(){
    if(busy)return;
@@ -282,7 +323,7 @@ function calendar(){
    }finally{busy=false;refreshFull()}
  }
  function escapeOverlay(e){
-   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open)toggleFull()
+   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open&&!drawer.open)toggleFull()
  }
  const listeners=new AbortController(),opts={signal:listeners.signal};
  const guide=el('div',undefined,'cursorRule'),tip=el('div',undefined,'cursorTip');
@@ -695,9 +736,9 @@ function calendar(){
      buildList(listRows)
    }
    nav.hidden=scroll.hidden=expand.hidden=!lanes;empty.hidden=!!count;
-   summary.textContent=count+' 项 · 支持多选'+(lanes?'，按住拖动时间轴或使用 Shift + 滚轮':'');
-   totals.textContent='今天 '+md(today)+' · '+count+' 项';
-   fold.textContent='筛选'+(chosen.size+scheduleState.types.size?' ('+(chosen.size+scheduleState.types.size)+')':'');
+   summary.textContent=count+' 项 · 支持多选'+(lanes?(fitGrid.matches?'，滑动浏览，轻点高亮':'，拖动或 Shift + 滚轮浏览'):'');
+   const filterCount=chosen.size+scheduleState.types.size;
+   menu.textContent='☰ 菜单'+(filterCount?' · '+filterCount:'');
    const focus=selected.includes(today.slice(0,7))&&today>=first&&today<=last?pos(today)+0.5:firstHit;
    if(lanes){
      const target=center??(focus===firstHit?focus+visible()/px*0.34:focus);
@@ -706,10 +747,8 @@ function calendar(){
    tick()
  }
  window.addEventListener('hashchange',()=>{showSection();window.scrollTo(0,0)},opts);
- narrow.addEventListener('change',()=>{
-   (narrow.matches?quick:toolbar).append(mode);
-   if(!wrap.hidden)render()
- },opts);
+ compactNav.addEventListener('change',()=>{mountNav();if(!wrap.hidden)render()},opts);
+ mountNav();
  showSection();
  setExpanded(scheduleState.expanded);refreshFull();
  const ro=new ResizeObserver(()=>{sync();pinDates()});ro.observe(scroll);ro.observe(bar);
