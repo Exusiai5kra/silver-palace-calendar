@@ -17,8 +17,8 @@
 
 ## 公开动态提醒
 
-[Check official posts](https://github.com/Exusiai5kra/silver-palace-calendar/actions/workflows/check-notices.yml) 每 6 小时检查 B 站白银之城官方账号的公开动态（北京时间约 02:23、08:23、14:23、20:23）。支持手动 Run workflow。新原创动态按批次创建 Issue，转发跳过；在 Issue 中复核并关闭，排期不会自动修改。此功能不监控旧帖编辑、所有渠道或游戏内公告。
+[Check official posts](https://github.com/Exusiai5kra/silver-palace-calendar/actions/workflows/check-notices.yml) 每 6 小时检查[简中官网新闻与公告](https://silverpalace.elementagames.com/zh-cn/news)（北京时间约 02:23、08:23、14:23、20:23）。支持手动 Run workflow。按发布时间检测新增公告，按批次创建 Issue，含官方链接；在 Issue 中复核并关闭，排期不会自动修改。此功能不监控旧帖编辑、所有渠道或游戏内公告。
 
-本地只读检查：`node scripts/check-notices.mjs`。不使用登录信息。公网接口可能限流或不可用，异常将导致工作流失败而不是报告“无更新”。可在 Actions 查看失败原因。GitHub 定时任务可能延迟，公开仓库长期无活动时可能被暂停。建议关注仓库的 Issues 和 Actions 通知。
+本地只读检查：`node scripts/check-notices.mjs` 检查官网；另可使用 `node scripts/check-notices.mjs --bili` 对比 B 站官方账号与初始快照，跳过转发。B 站可能返回 412 或 -352，属可选的本地检查，不可用时请手动打开官方动态；云端只检查官网。不使用登录信息。公网接口可能限流或不可用，异常将导致工作流失败而不是报告“无更新”。可在 Actions 查看失败原因。GitHub 定时任务可能延迟，公开仓库长期无活动时可能被暂停。建议关注仓库的 Issues 和 Actions 通知。
 
 游戏名称及相关图片归各自权利人所有。仅保留日历展示所需的少量官方小图。资料来源见每项的“来源”链接。

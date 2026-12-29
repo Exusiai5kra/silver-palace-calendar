@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {newer} from './check-notices.mjs';
+import {newer,freshNotices} from './check-notices.mjs';
 const read=name=>fs.readFileSync(new URL('../docs/'+name,import.meta.url),'utf8');
 const {events,phases,sources,thumbs,calendarFaces}=vm.runInNewContext(
   read('images.js')+'\n'+read('schedule.js')+'\n({events,phases,sources,thumbs,calendarFaces})');
@@ -21,5 +21,6 @@ for(const [a,b,row,type,title,body,src,img,time,...extra] of events){
 }
 const make=(id,type='DYNAMIC_TYPE_DRAW')=>({id_str:String(id),type,modules:{module_author:{mid:3546879304403742}}});
 const id=1287139872626180115n;
+assert.deepEqual(freshNotices([{id:'7',show_time:10},{id:'2',show_time:12},{id:'bad',show_time:15}],10),[{id:'2',show_time:12}]);
 assert.deepEqual(newer([make(id),make(id+1n),make(id+1n),make(id+2n,'DYNAMIC_TYPE_FORWARD'),make('invalid')],String(id)),[String(id+1n)]);
 console.log(events.length+' events, '+Object.keys(sources).length+' references, schedule & notice checks passed.');
