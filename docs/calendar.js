@@ -12,9 +12,6 @@ function link(label,href,download){
  else{a.target='_blank';a.rel='noopener noreferrer'}
  return a
 }
-function heading(title,description){
- dash.append(el('p','资料更新 '+updated+'　·　'+description,'low'))
-}
 const dateNow=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
 
 const button=(title,fn,cls)=>{const b=el('button',title,cls);b.type='button';b.onclick=fn;return b};
@@ -47,11 +44,80 @@ function calendar(){
   if(!byRow.has(label))byRow.set(label,[]);
   byRow.get(label).push({start,end,row:label,type,title,body,src,art,cut,finish,left,right})
  }
- const types=[...new Set(events.map(e=>e[3]))];
+ const tabs=el('nav',undefined,'siteTabs'),gifts=el('section',undefined,'gifts');
+ const refreshCodes=buildCodes(gifts);
+ const narrow=matchMedia('(max-width: 760px)');
+ const pages={calendar:'活动日历',reminders:'截止与其他提醒',codes:'兑换码'};
+ const isNote=name=>['截止提醒','邮件赠礼','社区联动','修复记录'].includes(name);
+ let section='',layout=narrow.matches?'list':'timeline',savedScroll=null,nextChange=Infinity;
+ const filters={calendar:new Set(),reminders:new Set()};
+ const list=el('div',undefined,'mobileAgenda');
+ const quick=el('div',undefined,'quickCalendar'),mode=button('',()=>{
+   layout=layout==='list'?'timeline':'list';render()
+ },'layoutToggle');
+ const fold=button('筛选',()=>{
+   tools.classList.toggle('open');fold.setAttribute('aria-expanded',String(tools.classList.contains('open')))
+ },'foldFilters');
+ fold.setAttribute('aria-expanded','false');
+ const totals=el('small');
+ quick.append(totals,fold,mode);
+ for(const [id,title] of Object.entries(pages)){
+   const a=el('a',title);a.href='#'+id;a.dataset.page=id;tabs.append(a)
+ }
+ tabs.setAttribute('aria-label','资料分区');
+ function showSection(){
+   const id=location.hash.slice(1);
+   const next=Object.hasOwn(pages,id)?id:'calendar';
+   if(section===next)return;
+   if(section==='calendar'&&!scroll.hidden)savedScroll=[scroll.scrollLeft,scroll.scrollTop];
+   section=next;
+   for(const a of tabs.children){
+     if(a.dataset.page===section)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+   }
+   wrap.hidden=section==='codes';gifts.hidden=!wrap.hidden;
+   document.title='白银之城 · '+pages[section];
+   if(wrap.hidden){refreshCodes();return}
+   today=dateNow();
+   scheduleState.types=filters[section];
+   tools.replaceChildren();
+   const types=[...new Set(events.filter(e=>isNote(e[2])===(section==='reminders')).map(e=>e[3]))];
+   chips('月份',months,scheduleState.months,'months');
+   chips('日程',types,scheduleState.types,'types');
+   tools.append(toolbar);mode.hidden=section!=='calendar';
+   (narrow.matches?quick:toolbar).append(mode);
+   render();
+   if(section==='calendar'&&savedScroll&&!scroll.hidden){
+     [scroll.scrollLeft,scroll.scrollTop]=savedScroll;sync()
+   }
+ }
+ function when(r){
+   const date=md(r.start)+(r.art==='all'?' 起 · 常驻':r.end?' — '+md(r.end):'');
+   return date+(r.cut?' '+r.cut:'')+(r.end?' · '+(r.right-r.left)+' 天':'')
+ }
+ function buildList(rows){
+   const groups=['正在进行','今天与即将开始','常驻与已开放节点','已结束'];
+   const bucket=r=>{
+     if(r.start>today)return 1;
+     if(r.finish!==null?r.finish<=Date.now():r.end&&r.end<today)return 3;
+     return r.end?0:r.start===today?1:2
+   };
+   for(const [index,title] of groups.entries()){
+     const items=rows.filter(r=>bucket(r)===index);
+     if(!items.length)continue;
+     const key=r=>index===1?r.start:r.end||r.start;
+     items.sort((a,b)=>key(a).localeCompare(key(b))*(index>1?-1:1));
+     list.append(el('h2',title+' · '+items.length));
+     for(const r of items){
+       const box=makeCard(r);box.prepend(el('small',r.row,'rowLabel'));list.append(box)
+     }
+   }
+ }
+
  const wrap=el('div',undefined,'schedule'),tools=el('div',undefined,'scheduleTools'),board=el('div',undefined,'scheduleBoard');
  const toolbar=el('div',undefined,'line'),summary=el('span',undefined,'low');
  summary.setAttribute('aria-live','polite');
- heading('版本活动日历','横条按实际天数等比例绘制，菱形只代表当日节点，旁边的文字不表示时长。倒计时按 UTC+8 计算，跨服以游戏内时间为准。');
+ dash.append(tabs);
+ const help=el('p','资料更新 '+updated+' · UTC+8 · 持续天数按官方日期跨度计算，不足整日的时刻以公告为准。','low intro');
  function chips(name,options,set,key){
    const line=el('div',undefined,'chipline');line.setAttribute('role','group');line.setAttribute('aria-label',name+'多选');
    line.append(el('strong',name));
@@ -65,10 +131,8 @@ function calendar(){
    }
    tools.append(line)
  }
- chips('月份',months,scheduleState.months,'months');
- chips('日程',types,scheduleState.types,'types');
  toolbar.append(summary,button('重置筛选',()=>{scheduleState.types.clear();scheduleState.months.clear();render()}),link('官方日历原帖 ↗',sources[43].source));
- tools.append(toolbar);wrap.append(tools,board);dash.append(wrap);
+ wrap.append(quick,tools,board,help);dash.append(wrap,gifts);
 
  const nav=el('div',undefined,'timeNav'),scroll=el('div',undefined,'timeScroll'),track=el('div',undefined,'timeTrack');
  const rail=el('input'),windowLabel=el('small'),nowLabel=el('span',undefined,'nowDate');
@@ -107,7 +171,7 @@ function calendar(){
  const expand=button('展开全部行',()=>setExpanded(!scheduleState.expanded),'expandRows');
  const full=button('全屏',toggleFull,'fullCalendar');
  modes.append(expand,full);bar.append(nav,modes);
- board.append(bar,scroll,reminders,empty);
+ board.append(bar,scroll,list,reminders,empty);
  toolbar.prepend(nowLabel);
 
  // The horizontal scroller stays mounted across both layout switches.
@@ -165,6 +229,38 @@ function calendar(){
    if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open)toggleFull()
  }
  const listeners=new AbortController(),opts={signal:listeners.signal};
+ const guide=el('div',undefined,'cursorRule'),tip=el('div',undefined,'cursorTip');
+ guide.setAttribute('aria-hidden','true');tip.setAttribute('aria-hidden','true');
+ guide.hidden=tip.hidden=true;
+ wrap.append(tip);
+ let pointer=null,frame=0;
+ function hideGuide(){pointer=null;guide.hidden=tip.hidden=true}
+ function updateGuide(){
+   frame=0;
+   if(!pointer||scroll.hidden||wrap.hidden||exportDialog.open){hideGuide();return}
+   const {x,y}=pointer,bounds=scroll.getBoundingClientRect(),axis=track.querySelector('.axis').getBoundingClientRect();
+   const left=bounds.left+track.querySelector('.laneName').offsetWidth;
+   const right=bounds.left+scroll.clientWidth;
+   const n=Math.floor((x-axis.left)/px);
+   if(x<left||x>=right||y<Math.max(bounds.top,bar.getBoundingClientRect().bottom)||y>=bounds.top+scroll.clientHeight||n<0||n>=days){
+     guide.hidden=tip.hidden=true;return
+   }
+   guide.hidden=tip.hidden=false;
+   guide.style.left=(x-track.getBoundingClientRect().left)+'px';
+   const date=dateAt(n);
+   tip.textContent=date+'  周'+'日一二三四五六'[new Date(date).getUTCDay()];
+   tip.style.left=Math.max(5,Math.min(x+14,innerWidth-tip.offsetWidth-10))+'px';
+   tip.style.top=(y+54>innerHeight?y-tip.offsetHeight-12:y+15)+'px'
+ }
+ function requestGuide(){if(pointer&&!frame)frame=requestAnimationFrame(updateGuide)}
+ scroll.addEventListener('pointermove',e=>{
+   if(e.pointerType==='touch'){hideGuide();return}
+   pointer={x:e.clientX,y:e.clientY};requestGuide()
+ },opts);
+ scroll.addEventListener('pointerleave',hideGuide,opts);
+ scroll.addEventListener('scroll',requestGuide,opts);
+ window.addEventListener('scroll',requestGuide,{...opts,capture:true});
+ window.addEventListener('blur',hideGuide,opts);
  document.addEventListener('fullscreenchange',refreshFull,opts);
  document.addEventListener('keydown',escapeOverlay,opts);
  window.addEventListener('scroll',pinDates,{...opts,passive:true});
@@ -202,13 +298,13 @@ function calendar(){
  wrap.append(exportDialog);
  const exportButton=button('导出长图',()=>{
    week.disabled=today<first||today>last;rangeView.disabled=scroll.hidden;
-   exportDialog.showModal();setRange(first,last);
+   hideGuide();exportDialog.showModal();setRange(first,last);
  },'exportCalendar');
  modes.prepend(exportButton);
  exportDialog.onclose=()=>{canvas.width=canvas.height=1;exportButton.focus({preventScroll:true})};
  function matchesFilters(r,from=first,to=last){
    const {months:chosen,types:included}=scheduleState;
-   if(included.size&&!included.has(r.type))return [];
+   if(isNote(r.row)!==(section==='reminders')||included.size&&!included.has(r.type))return [];
    const a=r.start>from?r.start:from,end=r.art==='all'?last:r.end||r.start;
    const b=end<to?end:to;
    return a>b?[]:months.filter(m=>(!chosen.size||chosen.has(m))&&m>=a.slice(0,7)&&m<=b.slice(0,7))
@@ -241,7 +337,7 @@ function calendar(){
        const length=Math.max(0,(end-begin)*unit);
        const width=Math.min(area,Math.max(346,length)),left=Math.min(anchor,area-width);
        const timer=badges.get(r);
-       const date=md(r.start)+(r.art==='all'?' 起 · 常驻':r.end?' — '+md(r.end):'')+(r.cut?' '+r.cut:'')+(timer?'   ·   '+timer:'');
+       const date=when(r)+(timer?'   ·   '+timer:'');
        const picture=pictures.get(r),icon=picture?.naturalWidth?picture:null;
        const inset=icon?(typeof r.art==='number'?76:103):0;
        const header=split(date,width-32,font(14,true)),title=split(r.title,width-32-inset,font(18,true)),body=split(r.body,width-32-inset,font(16));
@@ -265,7 +361,7 @@ function calendar(){
    const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
    const write=(s,x,y,size,color,bold=false)=>{ctx.font=font(size,bold);ctx.fillStyle=color;ctx.fillText(s,x,y)};
    rect(0,0,W,H,'#111929');
-   write('白银之城   /   版本活动日历',edge,42,27,'#f6dfb6',true);
+   write('白银之城   /   '+pages[section],edge,42,27,'#f6dfb6',true);
    write(from+'  —  '+to+'     ·     '+count+' 项',edge,74,17,'#cbd8f2');
    write('UTC+8   '+stamp+'  生成   ·   倒计时为生成时快照',W-435,43,15,'#9ec8d6');
    write('横线为日期跨度，圆点为单日节点。卡片宽度仅供阅读。',W-435,73,15,'#afbdd5');
@@ -320,8 +416,9 @@ function calendar(){
    finally{savePng.disabled=false}
  }
  function tick(now=Date.now()){
+  if(section==='codes'){refreshCodes();return}
   const date=new Date(now+8*3600000).toISOString().slice(0,10);
-  if(date!==today){today=date;render((scroll.scrollLeft+visible()/2)/px);return}
+  if(date!==today||now>=nextChange){today=date;render((scroll.scrollLeft+visible()/2)/px);return}
   nowLabel.textContent='今天 '+today;
   locate.disabled=today<first||today>last;
   const marker=track.querySelector('.nowLine');
@@ -353,11 +450,11 @@ function calendar(){
    const box=el('section',undefined,'slot'),head=el('div',undefined,'slotHead');
    box.dataset.type=r.type;box.dataset.day=r.start;box.dataset.end=r.end;
    const permanent=r.art==='all';
-   const stamp=md(r.start)+(permanent?' 起 · 常驻':r.end?' — '+md(r.end):'');
+   const stamp=when(r);
    const src=sources[r.src],anchor=link('来源 ↗',src.source);
    anchor.title=src.title;
    anchor.setAttribute('aria-label',r.title+' · '+anchor.title);
-   head.append(el('time',stamp+(r.cut?' '+r.cut:'')),anchor);
+   head.append(el('time',stamp),anchor);
    if(!permanent&&(['卡池','活动','截止','版本'].includes(r.type)||r.finish!==null)){
      const timer=el('small',undefined,'remaining');clocks.set(timer,r);head.insertBefore(timer,anchor)
    }
@@ -392,6 +489,11 @@ function calendar(){
  }
  function render(center){
    const {months:chosen}=scheduleState;
+   hideGuide();
+   const asList=layout==='list'&&section==='calendar',listRows=[];
+   mode.textContent=asList?'时间轴':'列表视图';
+   list.replaceChildren();list.hidden=!asList;
+   reminders.hidden=section!=='reminders';
    for(const b of tools.querySelectorAll('.pick')){
      const set=scheduleState[b.dataset.filter],v=b.dataset.value;
      b.setAttribute('aria-pressed',String(v?set.has(v):!set.size))
@@ -400,13 +502,15 @@ function calendar(){
    clocks.clear();pictures.clear();track.replaceChildren();reminders.replaceChildren();drawAxis();
    let count=0,lanes=0,firstHit=days;
    for(const [name,items] of byRow){
-     const note=['截止提醒','邮件赠礼','社区联动','修复记录'].includes(name);
+     const note=isNote(name);
      const line=el('div',undefined,note?'noteLane':'lane'),slots=el('div',undefined,'timeCells'),tracks=[];
      line.append(el('div',name,'laneName'));
      for(const r of items){
        const matches=matchesFilters(r);
        if(!matches.length)continue;
-       const card=makeCard(r);count++;
+       count++;
+       if(asList){listRows.push(r);continue}
+       const card=makeCard(r);
        if(note){line.append(card);continue}
        firstHit=Math.min(firstHit,Math.max(r.left,pos(matches[0]+'-01')));
        const point=r.left===r.right,anchor=(r.left+(point?0.5:0))*px;
@@ -430,9 +534,17 @@ function calendar(){
    if(lanes&&today>=first&&today<=last){
     const overlay=el('div',undefined,'nowLayer');overlay.append(el('div',undefined,'nowLine'));track.append(overlay)
    }
+   track.append(guide);
+   nextChange=Infinity;
+   if(asList){
+     const now=Date.now();
+     for(const r of listRows)if(r.finish>now)nextChange=Math.min(nextChange,r.finish);
+     buildList(listRows)
+   }
    nav.hidden=scroll.hidden=expand.hidden=!lanes;empty.hidden=!!count;
-   if(reminders.childElementCount)reminders.prepend(el('h3','截止与其他提醒'));
-   summary.textContent=count+' 项 · 可多选，横拖滑条或按 Shift + 滚轮浏览';
+   summary.textContent=count+' 项 · 支持多选'+(lanes?'，横拖滑条或按 Shift + 滚轮浏览':'');
+   totals.textContent='今天 '+md(today)+' · '+count+' 项';
+   fold.textContent='筛选'+(chosen.size+scheduleState.types.size?' ('+(chosen.size+scheduleState.types.size)+')':'');
    const focus=selected.includes(today.slice(0,7))&&today>=first&&today<=last?pos(today)+0.5:firstHit;
    if(lanes){
      const target=center??(focus===firstHit?focus+visible()/px*0.34:focus);
@@ -440,7 +552,13 @@ function calendar(){
    }
    tick()
  }
- render();
+ window.addEventListener('hashchange',()=>{showSection();window.scrollTo(0,0)},opts);
+ narrow.addEventListener('change',()=>{
+   layout=narrow.matches?'list':'timeline';
+   (narrow.matches?quick:toolbar).append(mode);
+   if(!wrap.hidden)render()
+ },opts);
+ showSection();
  setExpanded(scheduleState.expanded);refreshFull();
  const ro=new ResizeObserver(()=>{sync();pinDates()});ro.observe(scroll);ro.observe(bar);
  const id=setInterval(()=>tick(),1000);

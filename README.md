@@ -4,6 +4,12 @@
 
 非官方资料整理。按天等比例显示各阶段的卡池、活动、剧情和截止提醒。支持月份及分类多选、实时倒计时、展开全部行、全屏及按时间范围下载 PNG。日期使用 UTC+8，具体以所在服务器公告为准。页面标明最近一次资料更新时间，未公布的截止时间不做推断。
 
+## 页面与兑换码
+
+- [活动日历](https://exusiai5kra.github.io/silver-palace-calendar/#calendar)：桌面默认时间轴，移动端默认单列。悬停查看日期；持续天数与横条采用相同日期跨度，单个节点不猜测持续天数。
+- [截止与其他提醒](https://exusiai5kra.github.io/silver-palace-calendar/#reminders)：独立查看截止、赠礼、联动和修复。各区可分别筛选和导出。
+- [兑换码](https://exusiai5kra.github.io/silver-palace-calendar/#codes)：在 `docs/codes.js` 维护来源、区服、官方生效和截止时间（UTC+8，含截止分钟）。社区记录日期不作为生效时间；可用反馈超过一周后自动转为待核实。定时任务不自动验证兑换码。
+
 ## 独立运行
 
 下载仓库并解压，保留 `docs/` 目录结构，直接双击 `docs/index.html` 即可。无需安装开发工具或下载原图库。页面与图片均在本地，只有打开来源链接时才需要联网。

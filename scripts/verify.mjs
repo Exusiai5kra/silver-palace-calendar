@@ -6,6 +6,20 @@ const read=name=>fs.readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'
 const {events,phases,sources,thumbs,calendarFaces}=vm.runInNewContext(
   read('images.js')+'\n'+read('schedule.js')+'\n({events,phases,sources,thumbs,calendarFaces})');
 new vm.Script(read('calendar.js'));
+const {giftCodes,codeSources,codeStatus}=vm.runInNewContext(
+  read('codes.js')+'\n({giftCodes,codeSources,codeStatus})');
+assert.equal(new Set(giftCodes.map(g=>g.code)).size,giftCodes.length);
+for(const g of giftCodes){
+  assert(/^[A-Z0-9]+$/.test(g.code) && g.region && g.refs.length);
+  assert(g.refs.every(k=>codeSources[k][1].startsWith('https://')));
+  assert(['official','reported','expired','unknown'].includes(g.status));
+}
+const launch=giftCodes.find(g=>g.code==='SILVERPALACE1214');
+for(const [s,state] of [['14T10:59','upcoming'],['14T11:00','active'],['21T23:59','active'],['22T00:00','expired']]){
+  assert.equal(codeStatus(launch, Date.parse('2026-12-'+s+':00+08:00')),state);
+}
+assert.equal(codeStatus(giftCodes.find(g=>g.code==='SHIBUYA'),Date.parse('2027-01-12')),'unknown');
+console.log(giftCodes.length+' redemption codes, expiry transitions OK');
 const date=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&new Date(s).toISOString().startsWith(s);
 for(const [i,[a,b,label]] of phases.entries()){
   assert(date(a)&&date(b)&&a<b&&label,label);

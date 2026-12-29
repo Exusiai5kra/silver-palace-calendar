@@ -113,3 +113,92 @@ body.calendarOverlay{overflow:hidden}
 @media(max-width:800px){.schedule{--lane:62px}.laneName{padding:5px;line-height:1.7}.scheduleTools{padding:10px}.pick{padding:5px 10px}.scheduleTools .low{width:100%}.timeNav{padding:6px}.timeNav input[type=range]{order:5;min-width:70%}.timeNav select{font-size:12px}.timeTrack .slot{padding:9px}.slotHead time{font-size:13px}.timeNav button{padding:6px 8px}.timeTrack .laneName{padding:0 12px;overflow-wrap:anywhere}.timeTrack .slotHead{gap:4px}.timeTrack .slotHead small.remaining{white-space:normal}.timeScroll{max-height:70dvh}.tick small{line-height:18px}}
 
 @media(max-width:650px){#dashboard{padding:0 10px 30px}.timeModes{justify-content:center}.timeModes button{padding:5px 7px}.timeNav{flex-basis:auto}.links{font-size:13px}}
+.siteTabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}
+.siteTabs a,.layoutToggle,.foldFilters{border-radius:9px;border:1px solid var(--line);background:#192332;padding:9px 17px;font-size:15px;color:#d9e2f3;font-weight:500;text-decoration:none}
+.siteTabs a[aria-current=page]{background:#f2d5a1;color:#152132;border-color:#f2d5a1;font-weight:700}
+.quickCalendar{display:flex;align-items:center;gap:10px;margin:10px 0}
+.quickCalendar small{font-size:15px;font-weight:600;color:#a5d9cd;margin-right:auto}
+@media(min-width:761px){.quickCalendar{display:none}.scheduleTools .line .layoutToggle{display:block}}
+.mobileAgenda .slotBody img{margin-bottom:6px}
+#dashboard .mobileAgenda .slotBody p{overflow-wrap:break-word;word-break:normal}
+#dashboard .mobileAgenda .slotHead time{white-space:normal}
+.noteLane .slotHead .remaining{margin-right:auto}
+.quickCalendar .foldFilters{display:none}
+.layoutToggle{padding:6px 15px}
+.mobileAgenda,.giftGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:12px;padding:12px}
+.mobileAgenda h2{grid-column:1/-1;font-size:17px;margin:8px 1px 0;color:var(--gold)}
+.mobileAgenda .slot{padding:15px;border-radius:12px}
+.mobileAgenda .slotBody{display:flow-root}
+.mobileAgenda .slot img{float:left;margin:4px 12px 4px 0}
+.mobileAgenda .slotHead{margin:5px 0 8px}
+.mobileAgenda .slotHead time,.noteLane .slotHead time{font-size:14px}
+.slotHead small.remaining{font-size:14px}
+.rowLabel{color:#c4d2eb;font-weight:600;letter-spacing:.04em}
+.mobileAgenda .slotHead small.remaining{order:3}
+.mobileAgenda .slotHead a{margin-left:auto}
+.mobileAgenda .slotHead:has(.remaining) time{flex:1 1 72%}
+.giftGrid{padding:14px 0}
+.gifts h2{font-size:21px;margin:18px 0 8px}
+.giftCard{min-width:0;background:#1a2333;border:1px solid var(--line);border-radius:13px;padding:16px}
+.giftCard strong{color:var(--gold)}
+.giftCard:is([data-state=reported],[data-state=active]) strong{color:#98dfc4}
+.giftCard .line small{font-size:14px;margin-left:auto}
+.giftLine{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;min-height:44px}
+.giftLine code{font:bold 20px/1.5 Consolas,monospace;word-break:break-all;user-select:all;color:#fff4dc}
+.giftLine button{flex-shrink:0;min-height:42px}
+.giftCard p{margin:6px 0;color:#d9e3f7}
+.giftSources{margin-top:10px;font-size:14px}
+.giftCard[data-state=expired]{background:#191e28;filter:grayscale(1)}
+.giftCard[data-state=expired] :is(strong,code,small,p,a){color:#a5adbb}
+.giftCard[data-state=expired] code{text-decoration:line-through;text-decoration-thickness:2px}
+.cursorRule{pointer-events:none;position:absolute;top:0;bottom:0;width:1px;z-index:7;background:#ffcf84;box-shadow:0 0 4px #f9be6299}
+.cursorTip{pointer-events:none;position:fixed;z-index:100;color:#111722;background:#ffdfaa;border:1px solid #ffeaca;border-radius:7px;padding:5px 11px;font:600 14px/1.5 system-ui;box-shadow:0 3px 12px #060b1799}
+@media(max-width:760px){
+ #dashboard{padding:0 12px 28px}
+ header{padding:13px 0;gap:6px}
+ header b{font-size:10px}
+ #dashboard h1{font-size:23px;margin:2px 0}
+ .links{gap:20px;font-size:14px}
+ .siteTabs{display:grid;grid-template-columns:1fr 1.4fr .85fr;gap:5px;margin:12px 0}
+ .siteTabs a{padding:11px 1px;text-align:center;font-size:14px}
+ .quickCalendar{gap:6px;margin:8px 0}
+ .quickCalendar .foldFilters{display:block}
+ .quickCalendar button{padding:8px 12px;min-height:42px;font-size:15px}
+ .quickCalendar small{font-size:14px}
+ .mobileAgenda .slotHead time{flex-basis:auto!important}
+ .mobileAgenda .slotBody{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 10px}
+ .mobileAgenda .slotBody>div{display:contents}
+ .mobileAgenda .slotBody img{grid-column:1;grid-row:1;float:none;margin:0}
+ .mobileAgenda .slotBody p,.mobileAgenda .slotBody:not(:has(img)) h3{grid-column:1/-1}
+ .mobileAgenda .slotBody:has(img) h3{grid-column:2}
+ .mobileAgenda .slotBody .portrait{width:46px;height:46px}
+ .mobileAgenda .slotBody .motive{width:68px;height:43px}
+ .scheduleTools:not(.open){display:none}
+ .scheduleTools.open{margin:8px 0}
+ .chipline .pick,.scheduleTools .line button{min-height:40px;padding:7px 12px}
+ .scheduleTools .line{gap:9px}
+ .timeModes{width:100%;justify-content:flex-end;padding:6px;gap:6px}
+ .timeModes button{padding:7px 10px;font-size:14px;min-height:40px}
+ .timeBar{border-bottom:1px solid #38435e}
+ .mobileAgenda,.giftGrid{grid-template-columns:minmax(0,1fr);padding:9px;gap:10px}
+ .giftGrid{padding:12px 0}
+ .mobileAgenda .slot,.noteLane .slot{padding:13px}
+ .mobileAgenda h2{font-size:17px;margin:5px 0}
+ .mobileAgenda .slotHead,.noteLane .slotHead{gap:6px 8px}
+ .mobileAgenda .slotHead time,.noteLane .slotHead time{font-size:14px;letter-spacing:0;line-height:1.6}
+ .mobileAgenda .slotHead a,.noteLane .slotHead a{font-size:14px;padding:5px 0}
+ #dashboard :is(.mobileAgenda,.noteLane) .slot h3{font-size:18px;line-height:1.48;display:block;margin:0 0 5px}
+ #dashboard :is(.mobileAgenda,.noteLane) .slot p{font-size:16px;line-height:1.75;display:block}
+ .noteLane .laneName{font-size:16px;color:var(--gold);padding:10px}
+ .slotHead small.remaining{font-size:14px;font-weight:600}
+ .calendarExport input{max-width:100%}
+ .calendarExport .line button,.calendarExport .line input{font-size:16px;min-height:42px}
+ .calendarExport .exportPreview canvas{min-width:700px}
+ .calendarExport .exportPreview{overflow:auto}
+ .timeNav input[type=range]{min-width:90%}
+ .giftCard{font-size:16px}.giftCard small{font-size:14px}
+ .timeTrack .laneName{padding:0 9px}
+ .timeBand .slot{max-width:calc(100cqw - var(--lane) - 22px)}
+ .slotHead .remaining{max-width:100%;white-space:normal}
+}
+@media(max-width:365px){.timeModes button{font-size:13px;padding:6px}.quickCalendar button{font-size:14px;padding:6px 8px}.siteTabs a{font-size:13px}.giftLine code{font-size:17px}}
