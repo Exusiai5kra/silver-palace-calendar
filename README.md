@@ -6,7 +6,7 @@
 
 ## 页面与兑换码
 
-- [活动日历](https://exusiai5kra.github.io/silver-palace-calendar/#calendar)：电脑和手机默认使用相同的横向时间轴。手机使用设备视口，只有横向时间轴按桌面比例适配屏宽，可独立放大。可切换日程列表。悬停查看日期；持续天数与横条采用相同日期跨度，单个节点不猜测持续天数。
+- [活动日历](https://exusiai5kra.github.io/silver-palace-calendar/#calendar)：电脑和手机默认使用相同的横向时间轴。手机使用设备视口，横向时间轴默认按适应屏宽的 150% 显示，可独立调整。手机和电脑均只固定「日程 / 日期」行，工具栏随页面滚动。可切换日程列表。悬停查看日期；持续天数与横条采用相同日期跨度，单个节点不猜测持续天数。
 - [截止与其他提醒](https://exusiai5kra.github.io/silver-palace-calendar/#reminders)：独立查看截止、赠礼、联动和修复。各区可分别筛选和导出。
 - [兑换码](https://exusiai5kra.github.io/silver-palace-calendar/#codes)：在 `docs/codes.js` 维护来源、区服、官方生效和截止时间（UTC+8，含截止分钟）。社区记录日期不作为生效时间；可用反馈超过一周后自动转为待核实。定时任务不自动验证兑换码。
 

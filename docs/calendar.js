@@ -187,6 +187,7 @@ function calendar(){
    const center=(scroll.scrollLeft+visible()/2)/px;
    hideGuide();fitTimeline();moveTo(center);pinDates()
  });
+ gridScale.value='1.5';
  gridScale.className='gridScale';nav.append(gridScale);
  const fullLabels=Array.from(scale.options,o=>o.text);
  function fitTimeline(){
@@ -233,15 +234,16 @@ function calendar(){
  function pinDates(){
    const header=track.querySelector('.timeHeader');
    if(!header||scroll.hidden)return;
-   const shift=scheduleState.expanded?Math.max(0,Math.min(
-     (bar.getBoundingClientRect().bottom-scroll.getBoundingClientRect().top)/pageRatio()-1,
-     track.offsetHeight-header.offsetHeight
-   )):0;
-   header.style.transform=shift?'translateY('+shift+'px)':'';
+   const bounds=scroll.getBoundingClientRect(),ratio=pageRatio();
+   // Sticky follows the inner scroller. Account for the outer page or fullscreen offset.
+   const top=isFull()?wrap.getBoundingClientRect().top:0;
+   const inset=Math.min(scroll.clientHeight-header.offsetHeight,(top-bounds.top)/ratio-scroll.clientTop);
+   header.style.top=Math.max(0,inset)+'px';
  }
  function setExpanded(on){
    const delta=scroll.scrollTop;
-   const ratio=pageRatio(),offset=(bar.getBoundingClientRect().bottom-scroll.getBoundingClientRect().top)/ratio;
+   const edge=isFull()?wrap.getBoundingClientRect().top:0;
+   const ratio=pageRatio(),offset=(edge-scroll.getBoundingClientRect().top)/ratio;
    scheduleState.expanded=on;
    wrap.classList.toggle('allRows',on);
    expand.textContent=on?'收起行':'展开全部行';
@@ -251,7 +253,7 @@ function calendar(){
        scroll.scrollTop=0;
        if(isFull())wrap.scrollBy(0,fitGrid.matches?delta*ratio:delta);else window.scrollBy(0,delta*ratio)
      }else if(!on&&offset>1){
-       bar.parentElement.scrollIntoView({block:'start'});
+       scroll.scrollIntoView({block:'start'});
        scroll.scrollTop=offset
      }
    }
@@ -337,12 +339,17 @@ function calendar(){
    if(tip.textContent!==label)tip.textContent=label;
    if(fitGrid.matches){
      const labelBox=windowLabel.getBoundingClientRect();
-     tip.style.left=labelBox.left+'px';
-     tip.style.top=labelBox.top+'px';
-     tip.style.width=labelBox.width+'px';
+     const docked=labelBox.top<0;
+     const box=docked?track.querySelector('.period').getBoundingClientRect():labelBox;
+     tip.classList.toggle('onPeriod',docked);
+     const width=docked?Math.min(90,box.height*5):box.width;
+     tip.style.left=(docked?Math.max(left,Math.min(x-width/2,bounds.right-width-2)):box.left)+'px';
+     tip.style.top=box.top+'px';
+     tip.style.width=width+'px';
+     tip.style.setProperty('--tip-height',box.height+'px');
      return
    }
-   tip.style.width='';
+   tip.classList.remove('onPeriod');tip.style.width='';
    const rect=tip.getBoundingClientRect(),tipZoom=rect.width/tip.offsetWidth;
    const period=track.querySelector('.period').getBoundingClientRect();
    tip.style.left=Math.max(left,Math.min(x-rect.width/2,bounds.right-rect.width-6))/tipZoom+'px';
