@@ -63,7 +63,7 @@ function calendar(){
  },'foldFilters');
  fold.setAttribute('aria-expanded','false');
  const totals=el('small');
- quick.append(totals,fold,mode);
+ quick.append(totals,agenda.allWeeks,fold,mode);
  for(const [id,title] of Object.entries(pages)){
    const a=el('a',title);a.href='#'+id;a.dataset.page=id;tabs.append(a)
  }
@@ -576,6 +576,7 @@ function calendar(){
    const asAgenda=section==='calendar'&&layout==='timeline'&&narrow.matches;
    if(agenda.sheet.open)agenda.sheet.close();
    agenda.controls.hidden=!asAgenda;
+   if(!asAgenda)agenda.allWeeks.hidden=true;
    mode.value=layout;
    agenda.root.hidden=!asAgenda;
    board.classList.toggle('hasAgenda',asAgenda);

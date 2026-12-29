@@ -5,6 +5,40 @@ function weekNumber(monday){
  thursday.setUTCDate(thursday.getUTCDate()+3);
  return 1+Math.floor((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/604800000)
 }
+// Group by the event object, not the caption: two reruns can have the same name.
+function packWeek(days,previous=new Map()){
+ const spans=new Map();
+ days.forEach((items,i)=>{
+   for(const event of items){
+     if(!spans.has(event))spans.set(event,{event,from:i,to:i});
+     spans.get(event).to=i
+   }
+ });
+ const lanes=[],runs=[...spans.values()],next=new Map();
+ const free=(index,run)=>!lanes[index]?.some(r=>r.from<=run.to&&r.to>=run.from);
+ function place(run,index){
+   run.lane=index;
+   (lanes[index]??=[]).push(run);
+   if(run.to===6)next.set(run.event,index)
+ }
+ // Keep visible continuations on their old line, reserving one line for new events.
+ for(const r of runs){
+   const old=previous.get(r.event);
+   if(r.from===0&&old<2&&free(old,r))place(r,old)
+ }
+ const types=new Set(runs.filter(r=>r.lane!=null).map(r=>r.event.type));
+ const remaining=runs.filter(r=>r.lane==null);
+ while(remaining.length){
+   // Keep two lines of spanning items before giving single-day milestones priority.
+   const priority=r=>(r.event.art==='all'?10:0)+(r.from===r.to?(lanes.length<2?4:-3):0)+(types.has(r.event.type)?2:0);
+   remaining.sort((a,b)=>priority(a)-priority(b)||a.from-b.from);
+   const r=remaining.shift();
+   let index=0;
+   while(!free(index,r))index++;
+   place(r,index);types.add(r.event.type)
+ }
+ return {runs,next,count:lanes.length}
+}
 function createAgenda({first,last,dateAt,pos,makeCard}){
  const root=el('section',undefined,'phoneTimeline');
  const controls=el('div',undefined,'phoneControls'),monthLabel=el('h2');
@@ -12,6 +46,23 @@ function createAgenda({first,last,dateAt,pos,makeCard}){
  const sheet=el('dialog',undefined,'daySheet'),head=el('div',undefined,'sheetHead');
  const title=el('h2'),details=el('div',undefined,'mobileAgenda');
  const todayButton=button('今天',()=>jump(today,true),'jumpToday');
+ const expanded=new Set(),toggles=[];
+ const allWeeks=button('全部展开',()=>{
+   const open=allWeeks.getAttribute('aria-expanded')!=='true';
+   resizeRows(visible()[0],()=>toggles.forEach(t=>t.setOpen(open)))
+ },'expandWeeks');
+ function syncToggle(){
+   const open=toggles.length>0&&toggles.every(t=>t.line.classList.contains('isOpen'));
+   allWeeks.hidden=!toggles.length;
+   allWeeks.textContent=open?'全部收起':'全部展开';
+   allWeeks.setAttribute('aria-expanded',String(open))
+ }
+ function resizeRows(line,update){
+   update();syncToggle();
+   // Keep the selected week at the top, even near the end of the data.
+   pinWeek(line);
+   alignHeader()
+ }
  const weekday='一二三四五六日';
  const monday=d=>pos(d)-(new Date(d).getUTCDay()+6)%7;
  const month=d=>d.slice(0,7);
@@ -45,20 +96,39 @@ function createAgenda({first,last,dateAt,pos,makeCard}){
    if(root.hidden||!weeks.clientHeight)return;
    const rows=visible(),top=rows[0];
    if(!top)return;
-   const row=top.getBoundingClientRect().bottom-weeks.getBoundingClientRect().top<top.getBoundingClientRect().height*.45&&rows.length>1?rows[1]:top;
+   const row=top.getBoundingClientRect().bottom-weeks.getBoundingClientRect().top<22&&rows.length>1?rows[1]:top;
    anchor=row.dataset.from;
    // Use the middle of the leading week, and the final month at the end of the stream.
-   const end=weeks.scrollHeight>weeks.clientHeight&&weeks.scrollTop+weeks.clientHeight>=weeks.scrollHeight-2;
+   const end=top===weeks.lastElementChild;
    const d=end?rows.at(-1).dataset.to:dateAt(Math.floor((pos(anchor)+pos(row.dataset.to))/2));
    monthLabel.textContent=d.slice(0,4)+'年 '+Number(d.slice(5,7))+'月'
  }
+ function pinWeek(row,behavior='instant'){
+   const tail=weeks.lastElementChild;
+   const extra=Math.max(0,weeks.clientHeight-(tail.offsetTop+tail.offsetHeight-row.offsetTop));
+   weeks.style.setProperty('--tail',extra+'px');
+   weeks.scrollTo({top:row.offsetTop,behavior});queueSync()
+ }
+ function alignHeader(){
+   const board=root.closest('.scheduleBoard');
+   if(board.getBoundingClientRect().top>1)board.scrollIntoView({block:'start',behavior:'instant'})
+ }
+ // Don't pull the page up on initial render or while returning to the filter controls.
+ let startY=null;
+ weeks.addEventListener('touchstart',e=>{startY=e.touches.length===1?e.touches[0].clientY:null},{passive:true});
+ weeks.addEventListener('touchmove',e=>{
+   if(startY!==null&&e.touches.length===1&&startY-e.touches[0].clientY>10){
+     startY=null;alignHeader()
+   }
+ },{passive:true});
+ weeks.addEventListener('wheel',e=>{if(e.deltaY>0&&!e.ctrlKey)alignHeader()},{passive:true});
  function queueSync(){if(!frame)frame=requestAnimationFrame(sync)}
  weeks.addEventListener('scroll',queueSync,{passive:true});
  function jump(d,smooth=false){
    const row=[...weeks.children].find(n=>n.dataset.from<=d&&n.dataset.to>=d)||weeks.firstElementChild;
    if(!row)return;
    const behavior=smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant';
-   weeks.scrollTo({top:row.offsetTop,behavior});sync();queueSync()
+   pinWeek(row,behavior);sync()
  }
  function range(){
    const rows=visible();
@@ -110,34 +180,64 @@ function createAgenda({first,last,dateAt,pos,makeCard}){
      return [r,card]
    }));
    const fragment=document.createDocumentFragment();
+   let previous=new Map();
+   toggles.length=0;
    for(let start=monday(first);start<=pos(last);start+=7){
      const dates=Array.from({length:7},(_,i)=>dateAt(start+i)),enabled=dates.filter(valid);
      if(!enabled.length)continue;
      const line=el('div',undefined,'phoneWeek');
      line.dataset.from=enabled[0];line.dataset.to=enabled.at(-1);
-     line.append(el('span',weekNumber(dates[0]),'isoWeek'));
-     for(const d of dates){
-       const items=valid(d)?daily(rows,d):[];
-       const cell=button('',()=>openDay(d,items),'phoneDay');
+     const number=el('span',undefined,'isoWeek');
+     number.append(el('span',weekNumber(dates[0])));line.append(number);
+     const dayItems=dates.map(d=>valid(d)?daily(rows,d):[]);
+     const {runs,next,count}=packWeek(dayItems,previous);
+     previous=next;
+     const hidden=runs.filter(r=>r.lane>=3).length;
+     line.classList.toggle('foldable',hidden>0);
+     const total=Math.max(3,count);
+     line.style.setProperty('--lanes',total);
+     dates.forEach((d,i)=>{
+       const items=dayItems[i],cell=button('',()=>openDay(d,items),'phoneDay');
+       cell.style.gridColumn=String(i+2);
        cell.disabled=!valid(d);cell.dataset.date=d;
        if(today===d)cell.setAttribute('aria-current','date');
        cell.setAttribute('aria-label',d+'，'+items.length+' 项日程');
        const firstDay=d.endsWith('-01');
        cell.append(el('span',firstDay?Number(d.slice(5,7))+'月 1':Number(d.slice(8)),firstDay?'monthStart':'dateNo'));
-       const limit=items.length>4?3:4;
-       for(const r of items.slice(0,limit)){
-         const chip=el('span',compact(r),'eventChip');
-         chip.dataset.tone=tone[r.type]||'blue';chip.title=r.title;
-         if(r.start===d)chip.classList.add('opening');
-         cell.append(chip)
-       }
-       if(items.length>limit)cell.append(el('span','还有'+(items.length-limit)+'项','moreItems'));
-       line.append(cell)
+       const area=button('',()=>openDay(d,items),'dayArea');
+       area.tabIndex=-1;area.setAttribute('aria-hidden','true');
+       area.disabled=cell.disabled;area.style.gridColumn=cell.style.gridColumn;
+       if(d===today)area.classList.add('todayArea');
+       line.append(cell,area)
+     });
+     for(const {event:r,from,to,lane} of runs){
+       const span=to-from+1,chip=el('span',span===1?compact(r):r.title,'eventChip');
+       chip.style.gridColumn=(from+2)+' / span '+span;
+       chip.style.gridRow=String(lane+2);
+       chip.dataset.tone=tone[r.type]||'blue';
+       chip.setAttribute('aria-hidden','true');
+       chip.classList.toggle('opening',r.start===dates[from]);
+       chip.classList.toggle('continued',r.start<dates[from]);
+       chip.classList.toggle('continues',r.art==='all'?dates[to]<last:r.end>dates[to]);
+       if(span===1)chip.classList.add('singleDay');
+       if(lane>=3)chip.classList.add('extraRun');
+       line.append(chip)
+     }
+     if(hidden){
+       const toggle=button('',()=>resizeRows(line,()=>setOpen(!expanded.has(dates[0]))),'weekMore');
+       const setOpen=open=>{
+         if(open)expanded.add(dates[0]);else expanded.delete(dates[0]);
+         line.classList.toggle('isOpen',open);
+         toggle.textContent=open?'收起本周 ︿':'展开剩余 '+hidden+' 项 ﹀';
+         toggle.setAttribute('aria-expanded',String(open))
+       };
+       setOpen(expanded.has(dates[0]));toggles.push({line,setOpen});
+       line.append(toggle)
      }
      fragment.append(line)
    }
    const focus=valid(anchor)?anchor:valid(today)?today:first;
-   weeks.replaceChildren(fragment);jump(focus)
+   weeks.replaceChildren(fragment);syncToggle();jump(focus)
  }
- return {root,controls,draw,range,queueSync,sheet}
+ return {root,controls,draw,range,queueSync,sheet,allWeeks}
 }
