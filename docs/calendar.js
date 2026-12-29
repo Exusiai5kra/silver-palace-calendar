@@ -49,15 +49,15 @@ function calendar(){
  const narrow=matchMedia('(max-width: 760px)');
  const pages={calendar:'活动日历',reminders:'截止与其他提醒',codes:'兑换码'};
  const isNote=name=>['截止提醒','邮件赠礼','社区联动','修复记录'].includes(name);
- let section='',layout=narrow.matches?'month':'timeline',savedScroll=null,nextChange=Infinity;
+ let section='',layout='timeline',savedScroll=null,nextChange=Infinity;
  const filters={calendar:new Set(),reminders:new Set()};
  const list=el('div',undefined,'mobileAgenda');
  const quick=el('div',undefined,'quickCalendar');
- const mode=selectBox('日历视图',[['month','月视图'],['week','周视图'],['list','日程列表'],['timeline','时间轴']],()=>{
+ const mode=selectBox('日历视图',[['timeline','时间轴'],['list','日程列表']],()=>{
    layout=mode.value;render()
  });
  mode.className='layoutToggle';
- const agenda=createAgenda({first,last,dateAt,pos,makeCard,setLayout:view=>{layout=view;render()}});
+ const agenda=createAgenda({first,last,dateAt,pos,makeCard});
  const fold=button('筛选',()=>{
    tools.classList.toggle('open');fold.setAttribute('aria-expanded',String(tools.classList.contains('open')))
  },'foldFilters');
@@ -72,6 +72,7 @@ function calendar(){
    const id=location.hash.slice(1);
    const next=Object.hasOwn(pages,id)?id:'calendar';
    if(section===next)return;
+   if(agenda.sheet.open)agenda.sheet.close();
    finishDrag();hideGuide();
    if(section==='calendar'&&!scroll.hidden)savedScroll=[scroll.scrollLeft,scroll.scrollTop];
    section=next;
@@ -178,7 +179,7 @@ function calendar(){
  const bar=el('div',undefined,'timeBar'),modes=el('div',undefined,'timeModes');
  const expand=button('展开全部行',()=>setExpanded(!scheduleState.expanded),'expandRows');
  const full=button('全屏',toggleFull,'fullCalendar');
- modes.append(expand,full);bar.append(nav,modes);
+ modes.append(expand,full);bar.append(agenda.controls,nav,modes);
  board.append(bar,scroll,agenda.root,list,reminders,empty);
  toolbar.prepend(nowLabel);
 
@@ -237,7 +238,7 @@ function calendar(){
    full.title=active?'Esc 退出全屏':'仅显示活动日历';
    document.body.classList.toggle('calendarOverlay',wrap.classList.contains('pageFull'));
    if(!active)wrap.scrollTop=0;
-   sync();pinDates()
+   sync();pinDates();agenda.queueSync()
  }
  async function toggleFull(){
    if(busy)return;
@@ -252,7 +253,7 @@ function calendar(){
    }finally{busy=false;refreshFull()}
  }
  function escapeOverlay(e){
-   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open)toggleFull()
+   if(e.key==='Escape'&&wrap.classList.contains('pageFull')&&!exportDialog.open&&!agenda.sheet.open)toggleFull()
  }
  const listeners=new AbortController(),opts={signal:listeners.signal};
  const guide=el('div',undefined,'cursorRule'),tip=el('div',undefined,'cursorTip');
@@ -572,7 +573,9 @@ function calendar(){
    const {months:chosen}=scheduleState;
    finishDrag();hideGuide();
    const asList=layout==='list'&&section==='calendar',listRows=[];
-   const asAgenda=section==='calendar'&&(layout==='month'||layout==='week');
+   const asAgenda=section==='calendar'&&layout==='timeline'&&narrow.matches;
+   if(agenda.sheet.open)agenda.sheet.close();
+   agenda.controls.hidden=!asAgenda;
    mode.value=layout;
    agenda.root.hidden=!asAgenda;
    board.classList.toggle('hasAgenda',asAgenda);
@@ -620,7 +623,7 @@ function calendar(){
    }
    track.append(column,guide);
    nextChange=Infinity;
-   if(asAgenda)agenda.draw({rows:listRows,layout,today,selected});
+   if(asAgenda)agenda.draw({rows:listRows,today,selected});
    if(asList){
      const now=Date.now();
      for(const r of listRows)if(r.finish>now)nextChange=Math.min(nextChange,r.finish);
@@ -639,15 +642,15 @@ function calendar(){
  }
  window.addEventListener('hashchange',()=>{showSection();window.scrollTo(0,0)},opts);
  narrow.addEventListener('change',()=>{
-   layout=narrow.matches?'month':'timeline';
    (narrow.matches?quick:toolbar).append(mode);
    if(!wrap.hidden)render()
  },opts);
  showSection();
  setExpanded(scheduleState.expanded);refreshFull();
  const ro=new ResizeObserver(()=>{sync();pinDates()});ro.observe(scroll);ro.observe(bar);
+ const streamObserver=new ResizeObserver(agenda.queueSync);streamObserver.observe(agenda.root);
  const id=setInterval(()=>tick(),1000);
- calendarTimer=()=>{clearInterval(id);ro.disconnect();listeners.abort();document.body.classList.remove('calendarOverlay')}
+ calendarTimer=()=>{clearInterval(id);ro.disconnect();streamObserver.disconnect();listeners.abort();document.body.classList.remove('calendarOverlay')}
 }
 
 calendar();

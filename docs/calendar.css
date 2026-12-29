@@ -265,73 +265,57 @@ dialog.calendarExport{max-height:calc(var(--view-height)*.94)}
  #dashboard :is(.mobileAgenda,.noteLane) .slot h3{font-size:20px}
 }
 @media(max-width:365px){.siteTabs a,.timeModes button{font-size:14px}}
-/* Compact calendar and agenda share the selected date and range filter. */
-.pocketCalendar{max-width:950px;margin:auto;padding:0 14px 14px}
-.monthPicker{background:#192338;border-radius:16px;padding:0 10px 5px;margin-top:8px}
-.monthControls,.dayCaption,.monthLegend{display:flex;align-items:center;gap:8px}
-.monthControls{padding:9px 4px}
-.monthControls h2{font-size:20px;line-height:1.3;margin:0 auto 0 4px;font-weight:600}
-.monthControls button{border:0;background:none;color:#9dcbff;padding:0;width:46px;height:46px;font:28px/1 system-ui}
-.monthControls .goToday{font:600 16px/1.3 system-ui;border:1px solid #4b6992;width:60px;height:40px;border-radius:20px}
-.weekNames,.monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
-.weekNames{padding:0 0 5px;color:#abbdd8;font-size:15px}
-.weekNames span:nth-child(n+6){color:#92c6ff}
-.monthGrid{touch-action:pan-y pinch-zoom;user-select:none}
-.monthDate{border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;padding:0;height:54px;color:#eef5ff;font-size:18px;font-variant-numeric:tabular-nums}
-.monthDate.outside:not(:disabled){color:#90a3c0}
-.monthDate .dayNumber{display:grid;place-items:center;min-width:36px;height:36px;border-radius:50%}
-.monthDate[aria-current=date] .dayNumber{box-shadow:inset 0 0 0 2px #80c6ff;color:#9ad4ff}
-.monthDate[aria-pressed=true] .dayNumber{color:#10203a;background:#9aceff;font-weight:700;box-shadow:0 2px 10px #2c8bfd45}
-.dayMarks{display:flex;gap:3px;height:6px;align-items:center}
-.dayMarks i{border-radius:50%;width:6px;height:6px}
-.dayMarks.continuing{width:13px;height:3px;margin-block:1.5px;border-radius:2px;background:#617597}
-.monthLegend{padding:3px 6px 0;font-size:14px;color:#bac9de;gap:14px}
-.weekToggle{margin-left:auto;font-size:15px;min-height:42px;color:#a6d4ff;background:transparent;border:none;padding:5px}
-.dayCaption{justify-content:space-between;margin:12px 2px 4px;padding:0 5px}
-#dashboard .dayCaption h3{font-size:19px;margin:6px 0}
-.dayCaption small{font-size:15px}
-.agendaLine{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:7px 0;align-items:stretch}
-.dayKind{display:grid;align-content:start;justify-items:end;gap:5px;text-align:right;padding:9px 3px 0 0;font-size:15px}
-.dayKind strong,.dayKind time{color:var(--category)}
-.dayKind small{font-size:14px;line-height:1.45}
-.agendaLine .slot{padding:12px 14px;border:1px solid #364564;border-left:4px solid var(--category);background:color-mix(in srgb,var(--category) 7%,#172237);border-radius:11px}
-.agendaLine .slotHead{gap:5px 10px;margin-bottom:8px}
-.agendaLine .slotHead time,.agendaLine .remaining{font-size:15px;letter-spacing:0;color:#dce8f9}
-.agendaLine .slotHead a{font-size:14px;white-space:nowrap}
-.agendaLine .remaining{order:3}
-.agendaLine .slotBody{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:7px 10px}
-.agendaLine .slotBody>div{display:contents}
-.agendaLine .slotBody img{float:none;width:46px;height:46px;margin:0}
-.agendaLine .slotBody img.motive{width:64px}
-.agendaLine p,.agendaLine .slotBody:not(:has(img)) h3{grid-column:1/-1}
-#dashboard .agendaLine .slot h3{margin:0;font-size:19px}
-#dashboard .agendaLine .slot p{line-height:1.65;font-size:16px}
-@media(prefers-reduced-motion:no-preference){
- .monthDate .dayNumber{transition:background .14s,color .14s,box-shadow .14s}
- .agendaLine{animation:riseCard .2s ease-out}
-}
+/* Phone timeline: align the week-number rail with seven equal date columns. */
 @media(max-width:760px){
  .quickCalendar select{min-height:46px;font-size:16px;padding:6px 9px}
- .pocketCalendar{padding:0 5px 10px}
- .monthPicker{margin-top:0;padding:0 3px 2px}
- .monthControls{padding:4px 2px;gap:2px}
- .monthControls h2{font-size:19px}
- .hasAgenda .timeBar{position:static;background:none;border:none}
- .hasAgenda .timeModes{padding:2px 5px 4px}
- .hasAgenda .timeModes button{font-size:15px;min-height:37px;padding:4px 10px;background:none;border:none}
- .monthDate{height:51px}
- .agendaLine{grid-template-columns:62px minmax(0,1fr);gap:7px}
- .agendaLine .slot{padding:11px}
- #dashboard .agendaLine .slot p{font-size:17px}
- .agendaLine .slotHead time{font-size:15px}
- .dayKind small{font-size:14px}
- .dayKind strong{font-size:15px}
- .agendaLine .slotHead .remaining{font-size:15px}
+ #dashboard:has(.hasAgenda) header{padding:9px 0;gap:4px}
+ #dashboard:has(.hasAgenda) header b{display:none}
+ #dashboard:has(.hasAgenda) h1{font-size:20px}
+ #dashboard:has(.hasAgenda) .siteTabs{margin:5px 0}
+ .scheduleBoard.hasAgenda{--rail:8%;--weekH:clamp(134px,calc((var(--view-height) - 308px)/6),169px);background:#0c0e13;border:0;margin-inline:-12px;border-radius:0}
+ .hasAgenda .timeBar{position:relative;display:flex;flex-direction:row;align-items:center;padding:5px 10px 4px;gap:2px;border-radius:0;background:linear-gradient(135deg,#20273e,#121622 64%,#1a1928)}
+ .phoneControls{display:flex;flex:1;align-items:center;gap:6px;justify-content:space-between}
+ .phoneControls h2{font-size:23px;line-height:1.2;letter-spacing:.01em;margin:0 0 0 5px;color:#fff;white-space:nowrap}
+ .hasAgenda .timeModes{width:auto;margin:0;padding:0;gap:2px}
+ .hasAgenda .timeModes button,.jumpToday{min-height:44px;padding:6px 9px;font-size:15px;border-color:transparent;background:transparent;color:#bedaff}
+ .hasAgenda .timeModes .exportCalendar{color:#ead1a7}
+ .weekLabels,.phoneWeek{display:grid;grid-template-columns:var(--rail) repeat(7,minmax(0,1fr));text-align:center}
+ .weekLabels{padding-block:8px 10px;font-weight:600;font-size:16px;line-height:1.3;color:#f5f6fc;background:#10121a}
+ .weekLabels small{color:#939baf;font-weight:400}
+ .weekLabels span:nth-last-child(-n+2){color:#a2a5b0}
+ .weekStream{position:relative;overflow-y:auto;overflow-x:hidden;height:calc(6 * var(--weekH));scrollbar-width:none;touch-action:pan-y pinch-zoom;background:#0e1015;scroll-snap-type:y proximity}
+ .weekStream::-webkit-scrollbar{display:none}
+ .weekStream:focus-visible{outline-offset:-2px}
+ .phoneWeek{height:var(--weekH);border-top:2px solid #30323b;scroll-snap-align:start}
+ .isoWeek{background:#1e2129;font-size:14px;color:#b0b5c1;font-variant-numeric:tabular-nums;padding-top:4px}
+ .phoneDay,.phoneDay:hover:not(:disabled),.phoneDay:active{display:flex;flex-direction:column;align-items:stretch;gap:3px;container-type:inline-size;border:0;border-radius:0;background:transparent;padding:2px 1.6px 0;min-width:0;box-shadow:none;transform:none;font-size:15px;line-height:1.1;color:#bec3ce;overflow:hidden}
+ .phoneDay:disabled{opacity:.38}
+ .phoneDay:focus-visible{outline:2px solid #a2ceff;outline-offset:-2px}
+ .phoneDay .dateNo,.phoneDay .monthStart{display:grid;place-items:center;height:24px;flex-shrink:0;white-space:nowrap;align-self:center;min-width:24px;font-weight:600}
+ .monthStart{color:#fff;font-size:min(26cqw,14px)}
+ .phoneDay[aria-current=date] .dateNo,.phoneDay[aria-current=date] .monthStart{color:#0b1724;background:#9dcdff;border-radius:20px;padding:0 4px}
+ .phoneDay[aria-current=date]{background:#6faff410}
+ .eventChip,.moreItems{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;padding:0 2px;line-height:1.55;font-size:min(22.8cqw,15px);border-radius:3px;text-align:center;letter-spacing:-.025em}
+ .eventChip{color:#b6dcff;background:#204566}
+ .eventChip[data-tone=green]{background:#194c36;color:#a9eec8}
+ .eventChip[data-tone=violet]{background:#423260;color:#e4cbff}
+ .eventChip[data-tone=gold]{background:#544124;color:#f2d49a}
+ .eventChip[data-tone=teal]{background:#164750;color:#9de5eb}
+ .eventChip.opening{box-shadow:inset 2px 0 currentColor}
+ .moreItems{background:#272a31;color:#c3c8d1;font-size:min(20cqw,14px)}
+ .schedule:is(.pageFull,:fullscreen) .hasAgenda{margin:0;--weekH:max(128px,calc((var(--view-height) - 174px)/6))}
+ .daySheet{margin:auto auto 0;width:100%;max-width:100%;max-height:calc(var(--view-height)*.78);padding:0 10px max(12px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border:1px solid #435571;background:#151d2d;color:#eff3fa;overflow:auto;overscroll-behavior:contain}
+ .daySheet::backdrop{background:#040811ab}
+ .sheetHead{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px;z-index:1;background:#151d2d;border-bottom:1px solid var(--line)}
+ .sheetHead h2{font-size:20px;margin:0}
+ .daySheet .mobileAgenda{padding:12px 5px}
+ .daySheet .slotHead time{font-size:16px}
+}
+@media(max-width:760px) and (prefers-reduced-motion:no-preference){
+ .daySheet[open]{animation:enterDialog .16s ease-out}
 }
 @media(max-width:365px){
- .agendaLine{grid-template-columns:1fr;gap:4px}
- .dayKind{display:flex;align-items:center;padding:0 3px;gap:8px}
- .monthControls h2{font-size:16px}
- .monthControls button{width:38px}
- .monthLegend{gap:6px;font-size:13px}
+ .phoneControls h2{font-size:19px}
+ .hasAgenda .timeModes button,.jumpToday{font-size:14px;padding:5px 6px}
+ .monthStart{font-size:min(26cqw,12px)}
 }

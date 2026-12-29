@@ -6,7 +6,10 @@ const read=name=>fs.readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'
 const {events,phases,sources,thumbs,calendarFaces}=vm.runInNewContext(
   read('images.js')+'\n'+read('schedule.js')+'\n({events,phases,sources,thumbs,calendarFaces})');
 new vm.Script(read('calendar.js'));
-new vm.Script(read('agenda.js'));
+const weekNumber=vm.runInNewContext(read('agenda.js')+'\nweekNumber');
+for(const [monday,week] of [['2026-12-28',53],['2027-01-04',1],['2027-02-01',5]]){
+  assert.equal(weekNumber(monday),week);
+}
 const {giftCodes,codeSources,codeStatus}=vm.runInNewContext(
   read('codes.js')+'\n({giftCodes,codeSources,codeStatus})');
 assert.equal(new Set(giftCodes.map(g=>g.region+':'+g.code)).size,giftCodes.length);
