@@ -1,5 +1,17 @@
 'use strict';
 const dash=document.getElementById('dashboard');
+const layoutLink=document.getElementById('layoutLink');
+function updateLayoutLink(){
+ const url=new URL(location.href);
+ const compact=url.searchParams.get('view')==='mobile';
+ if(compact)url.searchParams.delete('view');else url.searchParams.set('view','mobile');
+ layoutLink.href=url.href;
+ layoutLink.textContent=compact?'切回桌面版':'切换手机版';
+ layoutLink.hidden=!compact&&screen.width>1024&&!matchMedia('(pointer: coarse)').matches
+}
+updateLayoutLink();
+window.addEventListener('hashchange',updateLayoutLink);
+window.addEventListener('resize',updateLayoutLink);
 function el(tag,text,cls){
  const n=document.createElement(tag);
  if(text!=null)n.textContent=text;
@@ -260,7 +272,7 @@ function calendar(){
  const column=el('div',undefined,'cursorColumn');
  for(const el of [guide,tip,column]){el.setAttribute('aria-hidden','true');el.hidden=true}
  wrap.append(tip);
- let pointer=null,frame=0,activeDay=-1,activeLane=null,drag=null;
+ let pointer=null,frame=0,activeDay=-1,activeLane=null,drag=null,tap=null;
  function markDay(day,lane){
    if(day===activeDay&&lane===activeLane)return;
    if(activeLane!==lane){
@@ -284,18 +296,22 @@ function calendar(){
  function clearGuide(){
    guide.hidden=tip.hidden=column.hidden=true;markDay(-1,null)
  }
- function hideGuide(){pointer=null;clearGuide()}
+ function hideGuide(){pointer=null;tap=null;clearGuide()}
  function updateGuide(){
    frame=0;
    if(!pointer||drag?.moved||scroll.hidden||wrap.hidden||exportDialog.open){clearGuide();return}
-   const {x,y}=pointer,bounds=scroll.getBoundingClientRect(),axis=track.querySelector('.axis').getBoundingClientRect();
+   const bounds=scroll.getBoundingClientRect(),axis=track.querySelector('.axis').getBoundingClientRect();
+   // Touch selection stays on the original activity and date when the timeline moves.
+   const x=pointer.touch?axis.left+axis.width*pointer.fraction:pointer.x;
+   const y=pointer.y;
    const zoom=axis.width/(days*px),origin=track.getBoundingClientRect().left;
    const left=track.querySelector('.laneName').getBoundingClientRect().right;
    const n=Math.floor((x-axis.left)/(px*zoom));
-   if(x<left||x>=bounds.left+scroll.clientWidth*zoom||y<Math.max(bounds.top,bar.getBoundingClientRect().bottom)||y>=bounds.top+scroll.clientHeight*zoom||n<0||n>=days){
+   const outsideY=y<Math.max(bounds.top,bar.getBoundingClientRect().bottom)||y>=bounds.top+scroll.clientHeight*zoom;
+   if(x<left||x>=bounds.left+scroll.clientWidth*zoom||(!pointer.touch&&outsideY)||n<0||n>=days){
      clearGuide();return
    }
-   const target=document.elementFromPoint(x,y);
+   const target=pointer.touch?pointer.target:document.elementFromPoint(x,y);
    if(!scroll.contains(target)){clearGuide();return}
    const lane=target.closest('.lane');
    markDay(n,lane);
@@ -310,7 +326,29 @@ function calendar(){
    tip.style.top=(period.top+(period.height-rect.height)/2)/tipZoom+'px'
  }
  function requestGuide(){if(pointer&&!frame)frame=requestAnimationFrame(updateGuide)}
- // Keep native touch inertia. Mouse and pen start panning only after a short threshold.
+ // A tap pins the same guide as a mouse hover. Never capture a touch or suppress native gestures.
+ document.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='touch')return;
+   tap=null;
+   if(!e.isPrimary)return;
+   if(!track.contains(e.target)){if(pointer?.touch)hideGuide();return}
+   if(e.target.closest('a,button,input,select'))return;
+   tap={id:e.pointerId,x:e.clientX,y:e.clientY}
+ },opts);
+ scroll.addEventListener('pointercancel',()=>{tap=null},opts);
+ scroll.addEventListener('pointerup',e=>{
+   if(e.pointerId!==tap?.id)return;
+   const x=e.clientX,y=e.clientY;
+   const distance=Math.hypot(x-tap.x,y-tap.y);
+   tap=null;
+   if(distance>10)return;
+   const target=document.elementFromPoint(x,y);
+   if(!track.contains(target)||target.closest('a,button,input,select'))return;
+   const axis=track.querySelector('.axis').getBoundingClientRect();
+   pointer={touch:true,target,fraction:(x-axis.left)/axis.width,y};
+   requestGuide()
+ },opts);
+ // Mouse and pen start panning only after a short threshold.
  scroll.addEventListener('pointerdown',e=>{
    if(!e.isPrimary||e.button!==0||e.pointerType==='touch'||e.target.closest('a,button,input,select')||!track.contains(e.target))return;
    scroll.scrollTo({left:scroll.scrollLeft,top:scroll.scrollTop,behavior:'instant'});
@@ -324,7 +362,10 @@ function calendar(){
    if(e?.type==='pointerup'){pointer={x:e.clientX,y:e.clientY};requestGuide()}else hideGuide()
  }
  scroll.addEventListener('pointermove',e=>{
-   if(e.pointerType==='touch'){hideGuide();return}
+   if(e.pointerType==='touch'){
+     if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null;
+     return
+   }
    if(drag&&drag.id===e.pointerId){
      if(!(e.buttons&1)){finishDrag(e);return}
      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -338,7 +379,7 @@ function calendar(){
  },opts);
  for(const name of ['pointerup','pointercancel','lostpointercapture'])scroll.addEventListener(name,finishDrag,opts);
  scroll.addEventListener('dragstart',e=>{if(!e.target.closest('a'))e.preventDefault()},opts);
- scroll.addEventListener('pointerleave',hideGuide,opts);
+ scroll.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!pointer?.touch)hideGuide()},opts);
  window.addEventListener('scroll',requestGuide,{...opts,capture:true});
  window.addEventListener('resize',requestGuide,opts);
  window.addEventListener('blur',()=>{finishDrag();hideGuide()},opts);

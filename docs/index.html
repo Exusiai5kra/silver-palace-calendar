@@ -2,23 +2,29 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=1280">
+<script>
+ // Set the layout viewport before CSS and matchMedia run. Leave pinch zoom unrestricted.
+ if(new URLSearchParams(location.search).get('view')==='mobile'){
+   document.querySelector('meta[name="viewport"]').content='width=device-width,initial-scale=1';
+ }
+</script>
 <meta name="description" content="白银之城非官方活动日历，按时间轴查看限时剧目、活动、截止日期和倒计时；支持筛选与导出长图。">
 <meta name="referrer" content="no-referrer">
 <title>白银之城 · 版本活动日历</title>
-<link rel="stylesheet" href="./calendar.css?v=20261230e">
+<link rel="stylesheet" href="./calendar.css?v=20261230f">
 <script defer src="./schedule.js"></script>
 <script defer src="./images.js"></script>
 <script defer src="./codes.js?v=20261230b"></script>
 <script defer src="./agenda.js?v=20261230e"></script>
-<script defer src="./calendar.js?v=20261230e"></script>
+<script defer src="./calendar.js?v=20261230f"></script>
 </head>
 <body>
 <main class="wrap" id="dashboard">
 <header>
 <div><b>SILVER PALACE　 /　 非官方整理</b>
 <h1>白银之城 <span>版本活动日历</span></h1></div>
-<div class="links"><label class="zoomSetting">页面缩放
+<div class="links"><a id="layoutLink" hidden></a><label class="zoomSetting">页面缩放
 <select id="pageZoom" aria-label="页面缩放">
 <option value="0.8" selected>80%</option><option value="0.9">90%</option>
 <option value="1">100%</option><option value="1.1">110%</option>

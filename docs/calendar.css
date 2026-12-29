@@ -10,6 +10,9 @@ a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}input
 h1 span{font-size:.7em;color:var(--low)}
 header{border-bottom:1px solid var(--line);padding:22px 0 14px}
 .links{display:flex;flex-wrap:wrap;gap:18px;font-size:14px}
+#layoutLink{border:1px solid #536582;border-radius:8px;background:#202d41;color:#d5e8ff;font-weight:600;padding:8px 13px}
+@media(pointer:coarse) and (min-width:761px){#layoutLink{padding:12px 20px;font-size:20px}}
+@media(max-width:760px){#layoutLink{padding:6px 8px}}
 .schedule{--rim:#38435e;--warm:#efcc8e;--soft:#b7c5dc;--lane:108px}
 .scheduleTools{display:grid;gap:8px;margin:15px 0;background:#171e2c;border:1px solid var(--rim);border-radius:12px;padding:13px 16px}
 .chipline{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
