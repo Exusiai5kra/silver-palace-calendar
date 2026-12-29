@@ -1,0 +1,24 @@
+# 白银之城 · 版本活动日历
+
+**[直接打开网页版](https://exusiai5kra.github.io/silver-palace-calendar/)** · [官方动态](https://space.bilibili.com/3546879304403742/dynamic) · [待复核消息](https://github.com/Exusiai5kra/silver-palace-calendar/issues)
+
+非官方资料整理。按天等比例显示各阶段的卡池、活动、剧情和截止提醒。支持月份及分类多选、实时倒计时、展开全部行、全屏及按时间范围下载 PNG。日期使用 UTC+8，具体以所在服务器公告为准。页面标明最近一次资料更新时间，未公布的截止时间不做推断。
+
+## 独立运行
+
+下载仓库并解压，保留 `docs/` 目录结构，直接双击 `docs/index.html` 即可。无需安装开发工具或下载原图库。页面与图片均在本地，只有打开来源链接时才需要联网。
+
+## 更新排期
+
+1. 复核官方公告。在 `docs/schedule.js` 的 `sources` 表补充来源，更新 `events` 及 `updated`。增加版本时同时延长 `phases`，阶段左闭右开，日期保持连续。
+2. 事件字段为 `[开始日期, 结束日期或空字符串, 行名, 筛选分类, 标题, 说明, 来源编号, 可选配图, 可选截止时刻]`。日期用 YYYY-MM-DD，时刻为 HH:mm 或 HH:mm:ss。纯节点不画持续条。有时刻无配图时填 null。按末日包含当日计算的版本需在 `inclusiveEnds` 列出相应日期。
+3. 使用 Node.js 22+ 执行 `node scripts/verify.mjs`，再用浏览器确认时间轴和长图预览。提交并推送到 main 后，GitHub Pages 自动从 `/docs` 发布。
+4. 回滚用 git revert 撤销对应提交后推送，勿直接覆盖其他贡献者的更改。
+
+## 公开动态提醒
+
+[Check official posts](https://github.com/Exusiai5kra/silver-palace-calendar/actions/workflows/check-notices.yml) 每 6 小时检查 B 站白银之城官方账号的公开动态（北京时间约 02:23、08:23、14:23、20:23）。支持手动 Run workflow。新原创动态按批次创建 Issue，转发跳过；在 Issue 中复核并关闭，排期不会自动修改。此功能不监控旧帖编辑、所有渠道或游戏内公告。
+
+本地只读检查：`node scripts/check-notices.mjs`。不使用登录信息。公网接口可能限流或不可用，异常将导致工作流失败而不是报告“无更新”。可在 Actions 查看失败原因。GitHub 定时任务可能延迟，公开仓库长期无活动时可能被暂停。建议关注仓库的 Issues 和 Actions 通知。
+
+游戏名称及相关图片归各自权利人所有。仅保留日历展示所需的少量官方小图。资料来源见每项的“来源”链接。
