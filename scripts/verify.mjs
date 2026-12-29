@@ -8,7 +8,13 @@ const {events,phases,sources,thumbs,calendarFaces}=vm.runInNewContext(
 new vm.Script(read('calendar.js'));
 const {giftCodes,codeSources,codeStatus}=vm.runInNewContext(
   read('codes.js')+'\n({giftCodes,codeSources,codeStatus})');
-assert.equal(new Set(giftCodes.map(g=>g.code)).size,giftCodes.length);
+assert.equal(new Set(giftCodes.map(g=>g.region+':'+g.code)).size,giftCodes.length);
+assert.equal(giftCodes[0].region,'国服');
+assert(giftCodes.every(g=>['国服','国际服'].includes(g.region)));
+const sp777=giftCodes.filter(g=>g.code==='SP777');
+assert.equal(sp777.length,2);
+assert.equal(codeStatus(sp777.find(g=>g.region==='国服'),Date.parse('2026-12-30')),'unknown');
+assert.equal(codeStatus(sp777.find(g=>g.region==='国际服'),Date.parse('2026-12-30')),'reported');
 for(const g of giftCodes){
   assert(/^[A-Z0-9]+$/.test(g.code) && g.region && g.refs.length);
   assert(g.refs.every(k=>codeSources[k][1].startsWith('https://')));
@@ -19,7 +25,7 @@ for(const [s,state] of [['14T10:59','upcoming'],['14T11:00','active'],['21T23:59
   assert.equal(codeStatus(launch, Date.parse('2026-12-'+s+':00+08:00')),state);
 }
 assert.equal(codeStatus(giftCodes.find(g=>g.code==='SHIBUYA'),Date.parse('2027-01-12')),'unknown');
-console.log(giftCodes.length+' redemption codes, expiry transitions OK');
+console.log(giftCodes.length+' regional code entries, expiry transitions OK');
 const date=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&new Date(s).toISOString().startsWith(s);
 for(const [i,[a,b,label]] of phases.entries()){
   assert(date(a)&&date(b)&&a<b&&label,label);

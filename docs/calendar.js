@@ -69,6 +69,7 @@ function calendar(){
    const id=location.hash.slice(1);
    const next=Object.hasOwn(pages,id)?id:'calendar';
    if(section===next)return;
+   finishDrag();hideGuide();
    if(section==='calendar'&&!scroll.hidden)savedScroll=[scroll.scrollLeft,scroll.scrollTop];
    section=next;
    for(const a of tabs.children){
@@ -76,7 +77,7 @@ function calendar(){
    }
    wrap.hidden=section==='codes';gifts.hidden=!wrap.hidden;
    document.title='白银之城 · '+pages[section];
-   if(wrap.hidden){refreshCodes();return}
+   if(wrap.hidden){refreshCodes();hideGuide();return}
    today=dateNow();
    scheduleState.types=filters[section];
    tools.replaceChildren();
@@ -154,9 +155,13 @@ function calendar(){
   rail.setAttribute('aria-valuetext',windowLabel.textContent);
   prev.disabled=x<1;next.disabled=x>=Number(rail.max)-1;
  }
- function step(n){scroll.scrollLeft+=n*px;sync()}
+ function panTo(left){
+   const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+   scroll.scrollTo({left,behavior})
+ }
+ function step(n){panTo(scroll.scrollLeft+n*px)}
  const prev=button('← 7天',()=>step(-7)),next=button('7天 →',()=>step(7));
- const locate=button('定位今天',()=>moveTo(pos(today)+0.5));
+ const locate=button('定位今天',()=>panTo((pos(today)+0.5)*px-visible()/2));
  nav.append(prev,locate,next,rail,windowLabel,scale);
  scroll.onscroll=sync;
  scroll.onkeydown=e=>{
@@ -175,19 +180,37 @@ function calendar(){
  toolbar.prepend(nowLabel);
 
  // The horizontal scroller stays mounted across both layout switches.
+ const zoomSelect=document.getElementById('pageZoom');
+ const pageRatio=()=>scroll.offsetWidth?scroll.getBoundingClientRect().width/scroll.offsetWidth:1;
+ function applyZoom(){
+   dash.style.setProperty('--page-scale',zoomSelect.value);
+   dash.style.setProperty('--view-height',(100/Number(zoomSelect.value))+'dvh')
+ }
+ try{
+   const value=localStorage.getItem('silver-calendar-scale');
+   if([...zoomSelect.options].some(o=>o.value===value))zoomSelect.value=value
+ }catch{}
+ applyZoom();
+ zoomSelect.onchange=()=>{
+   const center=scroll.scrollLeft+visible()/2;
+   hideGuide();applyZoom();
+   if(!scroll.hidden&&!wrap.hidden)moveTo(center/px);
+   try{localStorage.setItem('silver-calendar-scale',zoomSelect.value)}catch{}
+   pinDates()
+ };
  const isFull=()=>document.fullscreenElement===wrap||wrap.classList.contains('pageFull');
  function pinDates(){
    const header=track.querySelector('.timeHeader');
    if(!header||scroll.hidden)return;
    const shift=scheduleState.expanded?Math.max(0,Math.min(
-     bar.getBoundingClientRect().bottom-scroll.getBoundingClientRect().top-1,
+     (bar.getBoundingClientRect().bottom-scroll.getBoundingClientRect().top)/pageRatio()-1,
      track.offsetHeight-header.offsetHeight
    )):0;
    header.style.transform=shift?'translateY('+shift+'px)':'';
  }
  function setExpanded(on){
    const delta=scroll.scrollTop;
-   const offset=bar.getBoundingClientRect().bottom-scroll.getBoundingClientRect().top;
+   const ratio=pageRatio(),offset=(bar.getBoundingClientRect().bottom-scroll.getBoundingClientRect().top)/ratio;
    scheduleState.expanded=on;
    wrap.classList.toggle('allRows',on);
    expand.textContent=on?'收起行':'展开全部行';
@@ -195,7 +218,7 @@ function calendar(){
    if(!scroll.hidden){
      if(on&&delta){
        scroll.scrollTop=0;
-       (isFull()?wrap:window).scrollBy(0,delta)
+       if(isFull())wrap.scrollBy(0,delta);else window.scrollBy(0,delta*ratio)
      }else if(!on&&offset>1){
        bar.parentElement.scrollIntoView({block:'start'});
        scroll.scrollTop=offset
@@ -230,37 +253,90 @@ function calendar(){
  }
  const listeners=new AbortController(),opts={signal:listeners.signal};
  const guide=el('div',undefined,'cursorRule'),tip=el('div',undefined,'cursorTip');
- guide.setAttribute('aria-hidden','true');tip.setAttribute('aria-hidden','true');
- guide.hidden=tip.hidden=true;
+ const column=el('div',undefined,'cursorColumn');
+ for(const el of [guide,tip,column]){el.setAttribute('aria-hidden','true');el.hidden=true}
  wrap.append(tip);
- let pointer=null,frame=0;
- function hideGuide(){pointer=null;guide.hidden=tip.hidden=true}
+ let pointer=null,frame=0,activeDay=-1,activeLane=null,drag=null;
+ function markDay(day,lane){
+   if(day===activeDay&&lane===activeLane)return;
+   if(activeLane!==lane){
+     activeLane?.classList.remove('rowFocus');
+     lane?.classList.add('rowFocus')
+   }
+   if(activeDay!==day){
+     const ticks=track.querySelector('.dateTicks')?.children;
+     ticks?.[activeDay]?.classList.remove('dayFocus');
+     ticks?.[day]?.classList.add('dayFocus')
+   }
+   for(const event of track.querySelectorAll('.timeBand,.pinEvent')){
+     // A pin card may visually extend for many days, but only its anchor counts.
+     const start=pos(event.dataset.start),length=Number(event.dataset.days);
+     const hit=day>=0&&day>=start&&day<start+Math.max(length,1);
+     event.classList.toggle('dateMatch',hit);
+     event.classList.toggle('crossMatch',hit&&event.closest('.lane')===lane)
+   }
+   activeLane=lane;activeDay=day
+ }
+ function clearGuide(){
+   guide.hidden=tip.hidden=column.hidden=true;markDay(-1,null)
+ }
+ function hideGuide(){pointer=null;clearGuide()}
  function updateGuide(){
    frame=0;
-   if(!pointer||scroll.hidden||wrap.hidden||exportDialog.open){hideGuide();return}
+   if(!pointer||drag?.moved||scroll.hidden||wrap.hidden||exportDialog.open){clearGuide();return}
    const {x,y}=pointer,bounds=scroll.getBoundingClientRect(),axis=track.querySelector('.axis').getBoundingClientRect();
-   const left=bounds.left+track.querySelector('.laneName').offsetWidth;
-   const right=bounds.left+scroll.clientWidth;
-   const n=Math.floor((x-axis.left)/px);
-   if(x<left||x>=right||y<Math.max(bounds.top,bar.getBoundingClientRect().bottom)||y>=bounds.top+scroll.clientHeight||n<0||n>=days){
-     guide.hidden=tip.hidden=true;return
+   const zoom=axis.width/(days*px),origin=track.getBoundingClientRect().left;
+   const left=track.querySelector('.laneName').getBoundingClientRect().right;
+   const n=Math.floor((x-axis.left)/(px*zoom));
+   if(x<left||x>=bounds.left+scroll.clientWidth*zoom||y<Math.max(bounds.top,bar.getBoundingClientRect().bottom)||y>=bounds.top+scroll.clientHeight*zoom||n<0||n>=days){
+     clearGuide();return
    }
-   guide.hidden=tip.hidden=false;
-   guide.style.left=(x-track.getBoundingClientRect().left)+'px';
-   const date=dateAt(n);
-   tip.textContent=date+'  周'+'日一二三四五六'[new Date(date).getUTCDay()];
-   tip.style.left=Math.max(5,Math.min(x+14,innerWidth-tip.offsetWidth-10))+'px';
-   tip.style.top=(y+54>innerHeight?y-tip.offsetHeight-12:y+15)+'px'
+   const target=document.elementFromPoint(x,y);
+   if(!scroll.contains(target)){clearGuide();return}
+   const lane=target.closest('.lane');
+   markDay(n,lane);
+   guide.hidden=tip.hidden=column.hidden=false;
+   column.style.left=((axis.left-origin)/zoom+n*px)+'px';
+   guide.style.left=(x-origin)/zoom+'px';
+   const date=dateAt(n),label=date+'  周'+'日一二三四五六'[new Date(date).getUTCDay()];
+   if(tip.textContent!==label)tip.textContent=label;
+   const rect=tip.getBoundingClientRect(),tipZoom=rect.width/tip.offsetWidth;
+   tip.style.left=Math.max(5,Math.min(x+14,innerWidth-rect.width-10))/tipZoom+'px';
+   tip.style.top=(y+rect.height+20>innerHeight?y-rect.height-12:y+15)/tipZoom+'px'
  }
  function requestGuide(){if(pointer&&!frame)frame=requestAnimationFrame(updateGuide)}
+ // Keep native touch inertia. Mouse and pen start panning only after a short threshold.
+ scroll.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||e.pointerType==='touch'||e.target.closest('a,button,input,select')||!track.contains(e.target))return;
+   scroll.scrollTo({left:scroll.scrollLeft,top:scroll.scrollTop,behavior:'instant'});
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:scroll.scrollLeft,top:scroll.scrollTop,zoom:pageRatio(),moved:false};
+   scroll.setPointerCapture(e.pointerId)
+ },opts);
+ function finishDrag(e){
+   if(!drag||(e?.pointerId!=null&&e.pointerId!==drag.id))return;
+   const id=drag.id;drag=null;scroll.classList.remove('dragging');
+   if(scroll.hasPointerCapture(id))scroll.releasePointerCapture(id);
+   if(e?.type==='pointerup'){pointer={x:e.clientX,y:e.clientY};requestGuide()}else hideGuide()
+ }
  scroll.addEventListener('pointermove',e=>{
    if(e.pointerType==='touch'){hideGuide();return}
+   if(drag&&drag.id===e.pointerId){
+     if(!(e.buttons&1)){finishDrag(e);return}
+     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+     if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+     if(!drag.moved){drag.moved=true;scroll.classList.add('dragging');hideGuide()}
+     scroll.scrollLeft=drag.left-dx/drag.zoom;
+     if(!scheduleState.expanded)scroll.scrollTop=drag.top-dy/drag.zoom;
+     return
+   }
    pointer={x:e.clientX,y:e.clientY};requestGuide()
  },opts);
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])scroll.addEventListener(name,finishDrag,opts);
+ scroll.addEventListener('dragstart',e=>{if(!e.target.closest('a'))e.preventDefault()},opts);
  scroll.addEventListener('pointerleave',hideGuide,opts);
- scroll.addEventListener('scroll',requestGuide,opts);
  window.addEventListener('scroll',requestGuide,{...opts,capture:true});
- window.addEventListener('blur',hideGuide,opts);
+ window.addEventListener('resize',requestGuide,opts);
+ window.addEventListener('blur',()=>{finishDrag();hideGuide()},opts);
  document.addEventListener('fullscreenchange',refreshFull,opts);
  document.addEventListener('keydown',escapeOverlay,opts);
  window.addEventListener('scroll',pinDates,{...opts,passive:true});
@@ -489,7 +565,7 @@ function calendar(){
  }
  function render(center){
    const {months:chosen}=scheduleState;
-   hideGuide();
+   finishDrag();hideGuide();
    const asList=layout==='list'&&section==='calendar',listRows=[];
    mode.textContent=asList?'时间轴':'列表视图';
    list.replaceChildren();list.hidden=!asList;
@@ -534,7 +610,7 @@ function calendar(){
    if(lanes&&today>=first&&today<=last){
     const overlay=el('div',undefined,'nowLayer');overlay.append(el('div',undefined,'nowLine'));track.append(overlay)
    }
-   track.append(guide);
+   track.append(column,guide);
    nextChange=Infinity;
    if(asList){
      const now=Date.now();
@@ -542,7 +618,7 @@ function calendar(){
      buildList(listRows)
    }
    nav.hidden=scroll.hidden=expand.hidden=!lanes;empty.hidden=!!count;
-   summary.textContent=count+' 项 · 支持多选'+(lanes?'，横拖滑条或按 Shift + 滚轮浏览':'');
+   summary.textContent=count+' 项 · 支持多选'+(lanes?'，按住拖动时间轴或使用 Shift + 滚轮':'');
    totals.textContent='今天 '+md(today)+' · '+count+' 项';
    fold.textContent='筛选'+(chosen.size+scheduleState.types.size?' ('+(chosen.size+scheduleState.types.size)+')':'');
    const focus=selected.includes(today.slice(0,7))&&today>=first&&today<=last?pos(today)+0.5:firstHit;

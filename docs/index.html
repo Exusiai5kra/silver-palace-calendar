@@ -6,18 +6,22 @@
 <meta name="description" content="白银之城非官方活动日历，按时间轴查看限时剧目、活动、截止日期和倒计时；支持筛选与导出长图。">
 <meta name="referrer" content="no-referrer">
 <title>白银之城 · 版本活动日历</title>
-<link rel="stylesheet" href="./calendar.css">
+<link rel="stylesheet" href="./calendar.css?v=20261230b">
 <script defer src="./schedule.js"></script>
 <script defer src="./images.js"></script>
-<script defer src="./codes.js"></script>
-<script defer src="./calendar.js"></script>
+<script defer src="./codes.js?v=20261230b"></script>
+<script defer src="./calendar.js?v=20261230b"></script>
 </head>
 <body>
 <main class="wrap" id="dashboard">
 <header>
 <div><b>SILVER PALACE　 /　 非官方整理</b>
 <h1>白银之城 <span>版本活动日历</span></h1></div>
-<div class="links"><a href="https://space.bilibili.com/3546879304403742/dynamic" target="_blank" rel="noopener">官方动态 ↗</a>
+<div class="links"><label class="zoomSetting">页面缩放
+<select id="pageZoom" aria-label="页面缩放">
+<option value="0.8" selected>80%</option><option value="0.9">90%</option>
+<option value="1">100%</option><option value="1.1">110%</option>
+</select></label><a href="https://space.bilibili.com/3546879304403742/dynamic" target="_blank" rel="noopener">官方动态 ↗</a>
 <a href="https://github.com/Exusiai5kra/silver-palace-calendar" target="_blank" rel="noopener">GitHub ↗</a></div>
 </header>
 <noscript>请启用 JavaScript 以显示日历。</noscript>
