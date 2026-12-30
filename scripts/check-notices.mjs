@@ -1,7 +1,7 @@
 // No cookies, no login. Compare numeric IDs as BigInt: Bilibili IDs exceed 2^53.
 import { pathToFileURL } from 'node:url';
 const owner = '3546879304403742';
-const baseline = '1287139872626180115'; // Latest post in the 2026-12-30 source snapshot.
+const baseline = '1287480014714961920'; // Reviewed through 2026-12-30 12:00 UTC+8 (短途旅行指南).
 const marker = '<!-- silver-palace-official:';
 const initialTime = 1798544358; // 2026-12-29 official website snapshot.
 const announce = process.argv.includes('--notify');

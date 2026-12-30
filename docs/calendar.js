@@ -36,13 +36,13 @@ function calendar(){
  const dateAt=i=>new Date(Date.parse(first)+i*day).toISOString().slice(0,10);
  const faces=calendarFaces;
  const byRow=new Map(),clocks=new Map(),pictures=new Map();
- for(const [from,to,row,type,title,body,src,art,cut] of events){
+ for(const [from,to,row,type,title,body,src,art,cut,opens] of events){
   const start=from,end=to,label=row==='社区联动'&&end?'创作激励':row;
-  const finish=cut?at(end||start,cut):null;
+  const begin=opens?at(start,opens):null,finish=cut?at(end||start,cut):null;
   // Calendar bars use date boundaries. The published last day of 1.0 is inclusive.
   const left=pos(start),right=art==='all'?days:end?pos(end)+(inclusiveEnds.includes(end)?1:0):left;
   if(!byRow.has(label))byRow.set(label,[]);
-  byRow.get(label).push({start,end,row:label,type,title,body,src,art,cut,finish,left,right})
+  byRow.get(label).push({start,end,row:label,type,title,body,src,art,cut,opens,begin,finish,left,right})
  }
  const tabs=el('nav',undefined,'siteTabs'),gifts=el('section',undefined,'gifts');
  const {refreshAll:refreshCodes,findCard}=buildCodes(gifts);
@@ -103,13 +103,13 @@ function calendar(){
    }
  }
  function when(r){
-   const date=md(r.start)+(r.art==='all'?' 起 · 常驻':r.end?' — '+md(r.end):'');
+   const date=md(r.start)+(r.opens?' '+r.opens:'')+(r.art==='all'?' 起 · 常驻':r.end?' — '+md(r.end):'');
    return date+(r.cut?' '+r.cut:'')+(r.end?' · '+(r.right-r.left)+' 天':'')
  }
  function buildList(rows){
    const groups=['正在进行','今天与即将开始','常驻与已开放节点','已结束'];
    const bucket=r=>{
-     if(r.start>today)return 1;
+     if(r.start>today||r.begin>Date.now())return 1;
      if(r.finish!==null?r.finish<=Date.now():r.end&&r.end<today)return 3;
      return r.end?0:r.start===today?1:2
    };
@@ -666,7 +666,11 @@ function calendar(){
   for(const [badge,r] of clocks){
     const toStart=pos(r.start)-pos(today),toEnd=r.end?pos(r.end)-pos(today):null;
     let state='',text='';
-    if(toStart>0&&r.type!=='截止'){text='距开启日 '+toStart+' 天';state='future'}
+    if(r.begin>now){
+     const secs=Math.ceil((r.begin-now)/1000),d=Math.floor(secs/86400);
+     text='距开启 '+(d?d+'天 ':'')+pad(Math.floor(secs/3600)%24)+':'+pad(Math.floor(secs/60)%60)+':'+pad(secs%60);
+     state='future'
+    }else if(toStart>0&&r.type!=='截止'){text='距开启日 '+toStart+' 天';state='future'}
     else if(r.finish!==null){
      const secs=Math.ceil((r.finish-now)/1000);
      if(secs<=0){text='已截止';state='past'}
@@ -676,6 +680,9 @@ function calendar(){
       if(r.cut.length===5)text=secs<60?'不足 1 分钟':'约剩 '+(d?d+'天 ':'')+Math.floor(secs/3600)%24+'小时 '+Math.floor(secs/60)%60+'分';
       state=secs<=86400?'soon':'live'
      }
+    }else if(r.type==='截止'){
+     text=toStart>0?'距截止日 '+toStart+' 天':toStart===0?'今日截止 · 时刻未公布':'已过截止日';
+     state=toStart<0?'past':toStart<=1?'soon':'date'
     }else if(toEnd!==null){
      const boundary=r.type==='版本'?'版本末日':'换期日';
      text=toEnd>0?'距'+boundary+' '+toEnd+' 天':toEnd===0?'今天为'+boundary:'已过'+boundary;
@@ -779,7 +786,7 @@ function calendar(){
    nextChange=Infinity;
    if(asList){
      const now=Date.now();
-     for(const r of listRows)if(r.finish>now)nextChange=Math.min(nextChange,r.finish);
+     for(const r of listRows)for(const t of [r.begin,r.finish])if(t>now)nextChange=Math.min(nextChange,t);
      buildList(listRows)
    }
    nav.hidden=scroll.hidden=expand.hidden=!lanes;empty.hidden=!!count;

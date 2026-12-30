@@ -37,13 +37,14 @@ for(const [i,[a,b,label]] of phases.entries()){
   assert(date(a)&&date(b)&&a<b&&label,label);
   if(i)assert.equal(phases[i-1][1],a,'Non-contiguous phase '+label);
 }
-for(const [a,b,row,type,title,body,src,img,time,...extra] of events){
+for(const [a,b,row,type,title,body,src,img,time,opens,...extra] of events){
   assert(date(a)&&a>=phases[0][0]&&a<phases.at(-1)[1],title);
   assert(!b||(date(b)&&b>=a&&b<phases.at(-1)[1]),title);
   assert(row&&type&&title&&body&&!extra.length,title);
   assert(sources[src]?.source.startsWith('https://'),title);
   assert(img==null||img==='all'||(typeof img==='number'?calendarFaces[img]:thumbs[img]),title);
-  assert(!time||/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(time),title);
+  for(const t of [time,opens])assert(!t||/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(t),title);
+  if(opens&&time)assert(Date.parse(a+'T'+opens+'+08:00')<Date.parse((b||a)+'T'+time+'+08:00'),title);
 }
 const make=(id,type='DYNAMIC_TYPE_DRAW')=>({id_str:String(id),type,modules:{module_author:{mid:3546879304403742}}});
 const id=1287139872626180115n;
